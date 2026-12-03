@@ -151,19 +151,33 @@ watch(
   }
 )
 
-// Register Wails native file drop handler
+// Register Wails native file/folder drop handler (useDropTarget=false avoids Windows HiDPI & child-element filtering bugs)
 onMounted(() => {
   api.onFileDrop((x: number, y: number, paths: string[]) => {
-    if (!paths || paths.length === 0 || !props.selected) return
-    const el = document.elementFromPoint(x, y) as HTMLElement | null
-    const dropEl = el?.closest('[data-remote-dir]') as HTMLElement | null
-    if (dropEl) {
-      const remoteDir = dropEl.getAttribute('data-remote-dir')
-      if (remoteDir) {
-        emit('upload-paths', remoteDir, paths, backupBeforeUpload.value)
-      }
+    if (!paths || paths.length === 0 || !props.selected || !props.detail) return
+
+    const findMountAt = (px: number, py: number): string | null => {
+      const el = document.elementFromPoint(px, py) as HTMLElement | null
+      const dropEl = el?.closest('[data-remote-dir]') as HTMLElement | null
+      return dropEl?.getAttribute('data-remote-dir') || null
     }
-  }, true)
+
+    const dpr = window.devicePixelRatio || 1
+    let remoteDir = findMountAt(x, y)
+    if (!remoteDir && dpr !== 1) {
+      remoteDir = findMountAt(x / dpr, y / dpr)
+    }
+    // Fallback: if container only has 1 mount, target it directly
+    if (!remoteDir && props.detail.mounts.length === 1) {
+      remoteDir = props.detail.mounts[0].source
+    }
+
+    if (remoteDir) {
+      emit('upload-paths', remoteDir, paths, backupBeforeUpload.value)
+    } else {
+      emit('copy-notice', '请将文件或文件夹直接拖放到具体的某一行挂载目录上（或点击该行右侧 📁 按钮选择文件夹）')
+    }
+  }, false)
 })
 
 onUnmounted(() => {
