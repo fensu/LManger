@@ -158,6 +158,82 @@ export function ReadRemoteFile(arg1, arg2) {
   return window['go']['main']['App']['ReadRemoteFile'](arg1, arg2);
 }
 
+export function RedisCreateKey(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
+  return window['go']['main']['App']['RedisCreateKey'](arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
+}
+
+export function RedisDeleteKey(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RedisDeleteKey'](arg1, arg2, arg3);
+}
+
+export function RedisExecCommand(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RedisExecCommand'](arg1, arg2, arg3);
+}
+
+export function RedisGetKeyValue(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RedisGetKeyValue'](arg1, arg2, arg3);
+}
+
+export function RedisGetOverview(arg1) {
+  return window['go']['main']['App']['RedisGetOverview'](arg1);
+}
+
+export function RedisHashDelField(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisHashDelField'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisHashSetField(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['RedisHashSetField'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function RedisListPush(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['RedisListPush'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function RedisListRemoveValue(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisListRemoveValue'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisListSetIndex(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['RedisListSetIndex'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function RedisRenameKey(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisRenameKey'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisSaveCredential(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisSaveCredential'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisScanKeys(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['RedisScanKeys'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function RedisSetAddMember(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisSetAddMember'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisSetRemMember(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisSetRemMember'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisSetString(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['RedisSetString'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function RedisSetTTL(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisSetTTL'](arg1, arg2, arg3, arg4);
+}
+
+export function RedisZSetAddMember(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['RedisZSetAddMember'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function RedisZSetRemMember(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RedisZSetRemMember'](arg1, arg2, arg3, arg4);
+}
+
 export function RemoveProjectContainer(arg1) {
   return window['go']['main']['App']['RemoveProjectContainer'](arg1);
 }

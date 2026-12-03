@@ -144,6 +144,7 @@ export interface ContainerDetail {
   mounts: MountInfo[]
   env: EnvVar[]
   networks: string[]
+  ipAddress: string
 }
 
 export interface TransferProgress {
@@ -322,6 +323,61 @@ export interface ApplySyncSummary {
   appliedProjects: number
   addedContainers: number
   addedBookmarks: number
+}
+
+// --- Redis Browser ---
+
+export interface RedisConnSpec {
+  serverId: number
+  containerName: string
+  hostPort: string
+  containerIp: string
+  username: string
+  password: string
+  saveAuth: boolean
+}
+
+export interface RedisDBInfo {
+  index: number
+  keys: number
+}
+
+export interface RedisOverview {
+  connected: boolean
+  authRequired: boolean
+  targetAddr: string
+  version: string
+  usedMemory: string
+  dbs: RedisDBInfo[]
+  error: string
+}
+
+export interface RedisScanResult {
+  keys: string[]
+  nextCursor: number
+  done: boolean
+}
+
+export interface RedisHashEntry {
+  field: string
+  value: string
+}
+
+export interface RedisZSetEntry {
+  member: string
+  score: number
+}
+
+export interface RedisKeyDetail {
+  key: string
+  type: string
+  ttl: number
+  length: number
+  stringVal: string
+  hashVal: RedisHashEntry[]
+  listVal: string[]
+  setVal: string[]
+  zsetVal: RedisZSetEntry[]
 }
 
 export interface SelectedTarget {

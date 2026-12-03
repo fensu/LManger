@@ -80,6 +80,7 @@ type ContainerDetail struct {
 	Mounts        []MountInfo   `json:"mounts"`
 	Env           []EnvVar      `json:"env"`
 	Networks      []string      `json:"networks"`
+	IPAddress     string        `json:"ipAddress"`
 }
 
 type logStream struct {
@@ -216,7 +217,9 @@ func (s *Service) InspectContainer(ctx context.Context, serverID int64, target s
 				HostIP   string `json:"HostIp"`
 				HostPort string `json:"HostPort"`
 			} `json:"Ports"`
-			Networks map[string]interface{} `json:"Networks"`
+			Networks map[string]struct {
+				IPAddress string `json:"IPAddress"`
+			} `json:"Networks"`
 		} `json:"NetworkSettings"`
 	}
 
@@ -307,8 +310,11 @@ func (s *Service) InspectContainer(ctx context.Context, serverID int64, target s
 		return detail.Env[i].Key < detail.Env[j].Key
 	})
 
-	for netName := range raw.NetworkSettings.Networks {
+	for netName, netInfo := range raw.NetworkSettings.Networks {
 		detail.Networks = append(detail.Networks, netName)
+		if detail.IPAddress == "" && netInfo.IPAddress != "" {
+			detail.IPAddress = netInfo.IPAddress
+		}
 	}
 	sort.Strings(detail.Networks)
 

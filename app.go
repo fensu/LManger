@@ -13,6 +13,7 @@ import (
 	"LManger/internal/docker"
 	"LManger/internal/lansync"
 	"LManger/internal/monitor"
+	"LManger/internal/redisops"
 	"LManger/internal/sftpops"
 	"LManger/internal/sshpool"
 	"LManger/internal/terminal"
@@ -37,6 +38,7 @@ type App struct {
 	docker         *docker.Service
 	monitor        *monitor.Service
 	lanSync        *lansync.Service
+	redis          *redisops.Service
 	sftp           *sftpops.Service
 	term           *terminal.Service
 	stopPoll       chan struct{}
@@ -78,6 +80,7 @@ func (a *App) startup(ctx context.Context) {
 	a.docker = docker.NewService(a.pool)
 	a.monitor = monitor.NewService(a.pool)
 	a.lanSync = lansync.NewService(store)
+	a.redis = redisops.NewService(a.pool, store, c)
 	a.sftp = sftpops.NewService(a.pool)
 	a.term = terminal.NewService(a.pool)
 
@@ -570,4 +573,118 @@ func (a *App) FetchLanSyncDiff(peerAddr string, token string) (*lansync.SyncDiff
 
 func (a *App) ApplyLanSyncDecisions(req lansync.ApplyRequest) (*lansync.ApplySummary, error) {
 	return a.lanSync.ApplyDecisions(req)
+}
+
+// --- Redis Browser (Tiny RDM Style over SSH Tunnel) ---
+
+func (a *App) RedisGetOverview(spec redisops.ConnSpec) *redisops.RedisOverview {
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	return a.redis.GetOverview(ctx, spec)
+}
+
+func (a *App) RedisSaveCredential(serverID int64, containerName, username, password string) error {
+	return a.redis.SaveCredential(serverID, containerName, username, password)
+}
+
+func (a *App) RedisScanKeys(spec redisops.ConnSpec, dbIdx int, pattern string, cursor uint64, count int64) (*redisops.ScanResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.redis.ScanKeys(ctx, spec, dbIdx, pattern, cursor, count)
+}
+
+func (a *App) RedisGetKeyValue(spec redisops.ConnSpec, dbIdx int, key string) (*redisops.KeyValueDetail, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.redis.GetKeyValue(ctx, spec, dbIdx, key)
+}
+
+func (a *App) RedisSetString(spec redisops.ConnSpec, dbIdx int, key, value string, ttlSec int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.SetString(ctx, spec, dbIdx, key, value, ttlSec)
+}
+
+func (a *App) RedisCreateKey(spec redisops.ConnSpec, dbIdx int, key, keyType, value, field string, score float64, ttlSec int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.CreateKey(ctx, spec, dbIdx, key, keyType, value, field, score, ttlSec)
+}
+
+func (a *App) RedisSetTTL(spec redisops.ConnSpec, dbIdx int, key string, ttlSec int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.SetTTL(ctx, spec, dbIdx, key, ttlSec)
+}
+
+func (a *App) RedisRenameKey(spec redisops.ConnSpec, dbIdx int, oldKey, newKey string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.RenameKey(ctx, spec, dbIdx, oldKey, newKey)
+}
+
+func (a *App) RedisDeleteKey(spec redisops.ConnSpec, dbIdx int, key string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.DeleteKey(ctx, spec, dbIdx, key)
+}
+
+func (a *App) RedisHashSetField(spec redisops.ConnSpec, dbIdx int, key, field, value string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.HashSetField(ctx, spec, dbIdx, key, field, value)
+}
+
+func (a *App) RedisHashDelField(spec redisops.ConnSpec, dbIdx int, key, field string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.HashDelField(ctx, spec, dbIdx, key, field)
+}
+
+func (a *App) RedisListPush(spec redisops.ConnSpec, dbIdx int, key, value string, head bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.ListPush(ctx, spec, dbIdx, key, value, head)
+}
+
+func (a *App) RedisListSetIndex(spec redisops.ConnSpec, dbIdx int, key string, index int64, value string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.ListSetIndex(ctx, spec, dbIdx, key, index, value)
+}
+
+func (a *App) RedisListRemoveValue(spec redisops.ConnSpec, dbIdx int, key, value string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.ListRemoveValue(ctx, spec, dbIdx, key, value)
+}
+
+func (a *App) RedisSetAddMember(spec redisops.ConnSpec, dbIdx int, key, member string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.SetAddMember(ctx, spec, dbIdx, key, member)
+}
+
+func (a *App) RedisSetRemMember(spec redisops.ConnSpec, dbIdx int, key, member string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.SetRemMember(ctx, spec, dbIdx, key, member)
+}
+
+func (a *App) RedisZSetAddMember(spec redisops.ConnSpec, dbIdx int, key, member string, score float64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.ZSetAddMember(ctx, spec, dbIdx, key, member, score)
+}
+
+func (a *App) RedisZSetRemMember(spec redisops.ConnSpec, dbIdx int, key, member string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return a.redis.ZSetRemMember(ctx, spec, dbIdx, key, member)
+}
+
+func (a *App) RedisExecCommand(spec redisops.ConnSpec, dbIdx int, cmdLine string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.redis.ExecCommand(ctx, spec, dbIdx, cmdLine)
 }

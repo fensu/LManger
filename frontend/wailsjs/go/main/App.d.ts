@@ -7,6 +7,7 @@ import {docker} from '../models';
 import {monitor} from '../models';
 import {sftpops} from '../models';
 import {sshpool} from '../models';
+import {redisops} from '../models';
 
 export function AddProjectContainer(arg1:db.ProjectContainer):Promise<number>;
 
@@ -85,6 +86,44 @@ export function PickSingleLocalFile():Promise<string>;
 export function ProbeAllServers():Promise<Array<sshpool.ServerMetrics>>;
 
 export function ReadRemoteFile(arg1:number,arg2:string):Promise<string>;
+
+export function RedisCreateKey(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string,arg5:string,arg6:string,arg7:number,arg8:number):Promise<void>;
+
+export function RedisDeleteKey(arg1:redisops.ConnSpec,arg2:number,arg3:string):Promise<void>;
+
+export function RedisExecCommand(arg1:redisops.ConnSpec,arg2:number,arg3:string):Promise<string>;
+
+export function RedisGetKeyValue(arg1:redisops.ConnSpec,arg2:number,arg3:string):Promise<redisops.KeyValueDetail>;
+
+export function RedisGetOverview(arg1:redisops.ConnSpec):Promise<redisops.RedisOverview>;
+
+export function RedisHashDelField(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string):Promise<void>;
+
+export function RedisHashSetField(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string,arg5:string):Promise<void>;
+
+export function RedisListPush(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string,arg5:boolean):Promise<void>;
+
+export function RedisListRemoveValue(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string):Promise<void>;
+
+export function RedisListSetIndex(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:number,arg5:string):Promise<void>;
+
+export function RedisRenameKey(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string):Promise<void>;
+
+export function RedisSaveCredential(arg1:number,arg2:string,arg3:string,arg4:string):Promise<void>;
+
+export function RedisScanKeys(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:number,arg5:number):Promise<redisops.ScanResult>;
+
+export function RedisSetAddMember(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string):Promise<void>;
+
+export function RedisSetRemMember(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string):Promise<void>;
+
+export function RedisSetString(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string,arg5:number):Promise<void>;
+
+export function RedisSetTTL(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:number):Promise<void>;
+
+export function RedisZSetAddMember(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string,arg5:number):Promise<void>;
+
+export function RedisZSetRemMember(arg1:redisops.ConnSpec,arg2:number,arg3:string,arg4:string):Promise<void>;
 
 export function RemoveProjectContainer(arg1:number):Promise<void>;
 

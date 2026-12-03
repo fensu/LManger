@@ -225,6 +225,7 @@ export namespace docker {
 	    mounts: MountInfo[];
 	    env: EnvVar[];
 	    networks: string[];
+	    ipAddress: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ContainerDetail(source);
@@ -247,6 +248,7 @@ export namespace docker {
 	        this.mounts = this.convertValues(source["mounts"], MountInfo);
 	        this.env = this.convertValues(source["env"], EnvVar);
 	        this.networks = source["networks"];
+	        this.ipAddress = source["ipAddress"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -913,6 +915,181 @@ export namespace monitor {
 		    }
 		    return a;
 		}
+	}
+
+}
+
+export namespace redisops {
+	
+	export class ConnSpec {
+	    serverId: number;
+	    containerName: string;
+	    hostPort: string;
+	    containerIp: string;
+	    username: string;
+	    password: string;
+	    saveAuth: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ConnSpec(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.serverId = source["serverId"];
+	        this.containerName = source["containerName"];
+	        this.hostPort = source["hostPort"];
+	        this.containerIp = source["containerIp"];
+	        this.username = source["username"];
+	        this.password = source["password"];
+	        this.saveAuth = source["saveAuth"];
+	    }
+	}
+	export class DBInfo {
+	    index: number;
+	    keys: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DBInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.index = source["index"];
+	        this.keys = source["keys"];
+	    }
+	}
+	export class HashEntry {
+	    field: string;
+	    value: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new HashEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.field = source["field"];
+	        this.value = source["value"];
+	    }
+	}
+	export class ZSetEntry {
+	    member: string;
+	    score: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ZSetEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.member = source["member"];
+	        this.score = source["score"];
+	    }
+	}
+	export class KeyValueDetail {
+	    key: string;
+	    type: string;
+	    ttl: number;
+	    length: number;
+	    stringVal: string;
+	    hashVal: HashEntry[];
+	    listVal: string[];
+	    setVal: string[];
+	    zsetVal: ZSetEntry[];
+	
+	    static createFrom(source: any = {}) {
+	        return new KeyValueDetail(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.key = source["key"];
+	        this.type = source["type"];
+	        this.ttl = source["ttl"];
+	        this.length = source["length"];
+	        this.stringVal = source["stringVal"];
+	        this.hashVal = this.convertValues(source["hashVal"], HashEntry);
+	        this.listVal = source["listVal"];
+	        this.setVal = source["setVal"];
+	        this.zsetVal = this.convertValues(source["zsetVal"], ZSetEntry);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class RedisOverview {
+	    connected: boolean;
+	    authRequired: boolean;
+	    targetAddr: string;
+	    version: string;
+	    usedMemory: string;
+	    dbs: DBInfo[];
+	    error: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new RedisOverview(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.connected = source["connected"];
+	        this.authRequired = source["authRequired"];
+	        this.targetAddr = source["targetAddr"];
+	        this.version = source["version"];
+	        this.usedMemory = source["usedMemory"];
+	        this.dbs = this.convertValues(source["dbs"], DBInfo);
+	        this.error = source["error"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class ScanResult {
+	    keys: string[];
+	    nextCursor: number;
+	    done: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ScanResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.keys = source["keys"];
+	        this.nextCursor = source["nextCursor"];
+	        this.done = source["done"];
+	    }
 	}
 
 }

@@ -102,6 +102,17 @@ CREATE TABLE IF NOT EXISTS mount_sync_mappings (
 	UNIQUE(server_id, container_name, remote_path),
 	FOREIGN KEY(server_id) REFERENCES servers(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS service_credentials (
+	server_id INTEGER NOT NULL,
+	container_name TEXT NOT NULL,
+	service_type TEXT NOT NULL,
+	username TEXT NOT NULL DEFAULT '',
+	encrypted_password TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(server_id, container_name, service_type),
+	FOREIGN KEY(server_id) REFERENCES servers(id) ON DELETE CASCADE
+);
 `
 	_, err := s.db.Exec(schema)
 	return err
@@ -426,6 +437,44 @@ func (s *Store) DeleteMountMapping(serverID int64, containerName string, remoteP
 	_, err := s.db.Exec(
 		`DELETE FROM mount_sync_mappings WHERE server_id = ? AND container_name = ? AND remote_path = ?`,
 		serverID, containerName, remotePath,
+	)
+	return err
+}
+
+// --- Service Credentials (Redis / ES / DB) ---
+
+func (s *Store) GetServiceCredential(serverID int64, containerName string, serviceType string) (*ServiceCredential, error) {
+	var c ServiceCredential
+	err := s.db.QueryRow(
+		`SELECT server_id, container_name, service_type, username, encrypted_password, updated_at
+		 FROM service_credentials WHERE server_id = ? AND container_name = ? AND service_type = ?`,
+		serverID, containerName, serviceType,
+	).Scan(&c.ServerID, &c.ContainerName, &c.ServiceType, &c.Username, &c.EncryptedPassword, &c.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	c.HasPassword = c.EncryptedPassword != ""
+	return &c, nil
+}
+
+func (s *Store) UpsertServiceCredential(c *ServiceCredential) error {
+	if c.UpdatedAt == "" {
+		c.UpdatedAt = time.Now().Format(time.RFC3339)
+	}
+	_, err := s.db.Exec(
+		`INSERT INTO service_credentials (server_id, container_name, service_type, username, encrypted_password, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(server_id, container_name, service_type) DO UPDATE SET
+		 username = excluded.username, encrypted_password = excluded.encrypted_password, updated_at = excluded.updated_at`,
+		c.ServerID, c.ContainerName, c.ServiceType, c.Username, c.EncryptedPassword, c.UpdatedAt,
+	)
+	return err
+}
+
+func (s *Store) DeleteServiceCredential(serverID int64, containerName string, serviceType string) error {
+	_, err := s.db.Exec(
+		`DELETE FROM service_credentials WHERE server_id = ? AND container_name = ? AND service_type = ?`,
+		serverID, containerName, serviceType,
 	)
 	return err
 }

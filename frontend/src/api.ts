@@ -15,6 +15,10 @@ import type {
   MountSyncMapping,
   Project,
   ProjectContainer,
+  RedisConnSpec,
+  RedisKeyDetail,
+  RedisOverview,
+  RedisScanResult,
   RemoteDirListing,
   Server,
   ServerInput,
@@ -96,6 +100,26 @@ declare global {
           ListLanSyncPeers(): Promise<DiscoveredPeer[]>
           FetchLanSyncDiff(peerAddr: string, token: string): Promise<SyncDiffResult>
           ApplyLanSyncDecisions(req: ApplySyncRequest): Promise<ApplySyncSummary>
+
+          RedisGetOverview(spec: RedisConnSpec): Promise<RedisOverview>
+          RedisSaveCredential(serverId: number, containerName: string, username: string, password: string): Promise<void>
+          RedisScanKeys(spec: RedisConnSpec, dbIdx: number, pattern: string, cursor: number, count: number): Promise<RedisScanResult>
+          RedisGetKeyValue(spec: RedisConnSpec, dbIdx: number, key: string): Promise<RedisKeyDetail>
+          RedisSetString(spec: RedisConnSpec, dbIdx: number, key: string, value: string, ttlSec: number): Promise<void>
+          RedisCreateKey(spec: RedisConnSpec, dbIdx: number, key: string, keyType: string, value: string, field: string, score: number, ttlSec: number): Promise<void>
+          RedisSetTTL(spec: RedisConnSpec, dbIdx: number, key: string, ttlSec: number): Promise<void>
+          RedisRenameKey(spec: RedisConnSpec, dbIdx: number, oldKey: string, newKey: string): Promise<void>
+          RedisDeleteKey(spec: RedisConnSpec, dbIdx: number, key: string): Promise<void>
+          RedisHashSetField(spec: RedisConnSpec, dbIdx: number, key: string, field: string, value: string): Promise<void>
+          RedisHashDelField(spec: RedisConnSpec, dbIdx: number, key: string, field: string): Promise<void>
+          RedisListPush(spec: RedisConnSpec, dbIdx: number, key: string, value: string, head: boolean): Promise<void>
+          RedisListSetIndex(spec: RedisConnSpec, dbIdx: number, key: string, index: number, value: string): Promise<void>
+          RedisListRemoveValue(spec: RedisConnSpec, dbIdx: number, key: string, value: string): Promise<void>
+          RedisSetAddMember(spec: RedisConnSpec, dbIdx: number, key: string, member: string): Promise<void>
+          RedisSetRemMember(spec: RedisConnSpec, dbIdx: number, key: string, member: string): Promise<void>
+          RedisZSetAddMember(spec: RedisConnSpec, dbIdx: number, key: string, member: string, score: number): Promise<void>
+          RedisZSetRemMember(spec: RedisConnSpec, dbIdx: number, key: string, member: string): Promise<void>
+          RedisExecCommand(spec: RedisConnSpec, dbIdx: number, cmdLine: string): Promise<string>
         }
       }
     }
@@ -180,6 +204,44 @@ export const api = {
   listLanSyncPeers: () => app().ListLanSyncPeers(),
   fetchLanSyncDiff: (peerAddr: string, token: string) => app().FetchLanSyncDiff(peerAddr, token),
   applyLanSyncDecisions: (req: ApplySyncRequest) => app().ApplyLanSyncDecisions(req),
+
+  redisGetOverview: (spec: RedisConnSpec) => app().RedisGetOverview(spec),
+  redisSaveCredential: (serverId: number, containerName: string, username: string, password: string) =>
+    app().RedisSaveCredential(serverId, containerName, username, password),
+  redisScanKeys: (spec: RedisConnSpec, dbIdx: number, pattern: string, cursor: number, count = 200) =>
+    app().RedisScanKeys(spec, dbIdx, pattern, cursor, count),
+  redisGetKeyValue: (spec: RedisConnSpec, dbIdx: number, key: string) =>
+    app().RedisGetKeyValue(spec, dbIdx, key),
+  redisSetString: (spec: RedisConnSpec, dbIdx: number, key: string, value: string, ttlSec = -99) =>
+    app().RedisSetString(spec, dbIdx, key, value, ttlSec),
+  redisCreateKey: (spec: RedisConnSpec, dbIdx: number, key: string, keyType: string, value: string, field: string, score: number, ttlSec: number) =>
+    app().RedisCreateKey(spec, dbIdx, key, keyType, value, field, score, ttlSec),
+  redisSetTTL: (spec: RedisConnSpec, dbIdx: number, key: string, ttlSec: number) =>
+    app().RedisSetTTL(spec, dbIdx, key, ttlSec),
+  redisRenameKey: (spec: RedisConnSpec, dbIdx: number, oldKey: string, newKey: string) =>
+    app().RedisRenameKey(spec, dbIdx, oldKey, newKey),
+  redisDeleteKey: (spec: RedisConnSpec, dbIdx: number, key: string) =>
+    app().RedisDeleteKey(spec, dbIdx, key),
+  redisHashSetField: (spec: RedisConnSpec, dbIdx: number, key: string, field: string, value: string) =>
+    app().RedisHashSetField(spec, dbIdx, key, field, value),
+  redisHashDelField: (spec: RedisConnSpec, dbIdx: number, key: string, field: string) =>
+    app().RedisHashDelField(spec, dbIdx, key, field),
+  redisListPush: (spec: RedisConnSpec, dbIdx: number, key: string, value: string, head = false) =>
+    app().RedisListPush(spec, dbIdx, key, value, head),
+  redisListSetIndex: (spec: RedisConnSpec, dbIdx: number, key: string, index: number, value: string) =>
+    app().RedisListSetIndex(spec, dbIdx, key, index, value),
+  redisListRemoveValue: (spec: RedisConnSpec, dbIdx: number, key: string, value: string) =>
+    app().RedisListRemoveValue(spec, dbIdx, key, value),
+  redisSetAddMember: (spec: RedisConnSpec, dbIdx: number, key: string, member: string) =>
+    app().RedisSetAddMember(spec, dbIdx, key, member),
+  redisSetRemMember: (spec: RedisConnSpec, dbIdx: number, key: string, member: string) =>
+    app().RedisSetRemMember(spec, dbIdx, key, member),
+  redisZSetAddMember: (spec: RedisConnSpec, dbIdx: number, key: string, member: string, score: number) =>
+    app().RedisZSetAddMember(spec, dbIdx, key, member, score),
+  redisZSetRemMember: (spec: RedisConnSpec, dbIdx: number, key: string, member: string) =>
+    app().RedisZSetRemMember(spec, dbIdx, key, member),
+  redisExecCommand: (spec: RedisConnSpec, dbIdx: number, cmdLine: string) =>
+    app().RedisExecCommand(spec, dbIdx, cmdLine),
 
   copyText: (text: string) => ClipboardSetText(text),
   onEvent: EventsOn,

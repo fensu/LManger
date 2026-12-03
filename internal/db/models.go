@@ -68,3 +68,14 @@ type MountSyncMapping struct {
 	LocalPath     string `json:"localPath"`
 	AutoBackup    bool   `json:"autoBackup"`
 }
+
+// ServiceCredential stores encrypted connection credentials for Redis, ES, DB, etc.
+type ServiceCredential struct {
+	ServerID          int64  `json:"serverId"`
+	ContainerName     string `json:"containerName"`
+	ServiceType       string `json:"serviceType"` // redis, es, mysql, pg
+	Username          string `json:"username"`
+	EncryptedPassword string `json:"-"`
+	HasPassword       bool   `json:"hasPassword"`
+	UpdatedAt         string `json:"updatedAt"`
+}

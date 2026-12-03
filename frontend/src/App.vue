@@ -8,6 +8,7 @@ import SettingsView from './components/SettingsView.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import ContainerWorkspace from './components/ContainerWorkspace.vue'
 import HostRadarPane from './components/HostRadarPane.vue'
+import RedisBrowserPane from './components/RedisBrowserPane.vue'
 import ConfigEditorPane from './components/ConfigEditorPane.vue'
 import RemoteFileBrowser from './components/RemoteFileBrowser.vue'
 import BottomPanel from './components/BottomPanel.vue'
@@ -142,10 +143,17 @@ const loadingServers = ref<Record<number, boolean>>({})
 const activeServerId = ref<number | null>(null)
 const activeProjectId = ref<number | null>(null)
 
-// --- Host Radar (GPU + Top PID -> Docker) ---
+// --- Host Radar (GPU + Top PID -> Docker) & Redis Browser ---
 const hostRadars = ref<Record<number, HostRadar>>({})
 const radarServerId = ref<number | null>(null)
 const loadingRadar = ref(false)
+const redisSession = ref<{
+  serverId: number
+  containerName: string
+  hostPort: string
+  containerIp: string
+  initialPassword: string
+} | null>(null)
 
 // --- Selected Container ---
 const selected = ref<SelectedTarget | null>(null)
@@ -282,9 +290,26 @@ function onSelectProject(projectId: number) {
 }
 
 function onOpenRadar(serverId: number) {
+  redisSession.value = null
   activeServerId.value = serverId
   radarServerId.value = serverId
   fetchHostRadar(serverId, false)
+}
+
+function onOpenRedisBrowser() {
+  if (!selected.value || !containerDetail.value) return
+  radarServerId.value = null
+  const p6379 = containerDetail.value.ports.find((p) => p.containerPort === '6379' && p.hostPort)
+  const envPwd = containerDetail.value.env.find((e) =>
+    /^(REDIS_PASSWORD|REDIS_PASS|REQUIREPASS)$/i.test(e.key)
+  )
+  redisSession.value = {
+    serverId: selected.value.serverId,
+    containerName: selected.value.containerName,
+    hostPort: p6379?.hostPort || '',
+    containerIp: containerDetail.value.ipAddress || '',
+    initialPassword: envPwd?.value || '',
+  }
 }
 
 function onJumpFromRadar(serverId: number, containerName: string) {
@@ -418,6 +443,7 @@ async function onDeleteMountMapping(remotePath: string) {
 
 function onSelectContainer(target: SelectedTarget) {
   radarServerId.value = null
+  redisSession.value = null
   selected.value = target
   containerDetail.value = null
   inspectSelected()
@@ -1181,6 +1207,17 @@ onBeforeUnmount(() => {
               @open-logs="openLogStream"
               @open-terminal="openTerminal"
             />
+            <RedisBrowserPane
+              v-else-if="redisSession"
+              :server-id="redisSession.serverId"
+              :container-name="redisSession.containerName"
+              :host-port="redisSession.hostPort"
+              :container-ip="redisSession.containerIp"
+              :initial-password="redisSession.initialPassword"
+              @close="redisSession = null"
+              @notify="notify"
+              @request-confirm="requestConfirm"
+            />
             <ContainerWorkspace
               v-else
               :selected="selected"
@@ -1202,6 +1239,7 @@ onBeforeUnmount(() => {
               @open-terminal="selected && openTerminal(selected.serverId, selected.containerName)"
               @open-host-path-terminal="(p) => selected && openHostPathTerminal(selected.serverId, p)"
               @browse-remote-dir="(p) => selected && openRemoteFileBrowser(selected.serverId, p)"
+              @open-redis="onOpenRedisBrowser"
               @open-external-terminal="openExternalTerminal"
               @open-radar="selected && onOpenRadar(selected.serverId)"
               @unbind="onUnbindSelected"

@@ -34,6 +34,7 @@ import {
   Zap,
   Gauge,
   FolderOpen,
+  Database,
 } from 'lucide-vue-next'
 import type {
   ConfigBookmark,
@@ -71,6 +72,7 @@ const emit = defineEmits<{
   (e: 'open-terminal'): void
   (e: 'open-host-path-terminal', remotePath: string): void
   (e: 'browse-remote-dir', remotePath: string): void
+  (e: 'open-redis'): void
   (e: 'open-external-terminal'): void
   (e: 'open-radar'): void
   (e: 'unbind'): void
@@ -184,6 +186,14 @@ onMounted(() => {
 
 onUnmounted(() => {
   api.offFileDrop()
+})
+
+const isRedisContainer = computed(() => {
+  if (!props.selected) return false
+  if (props.selected.roleTag === 'cache') return true
+  const nameImg = `${props.selected.containerName} ${props.detail?.image || ''}`.toLowerCase()
+  if (/redis|valkey/.test(nameImg)) return true
+  return (props.detail?.ports || []).some((p) => p.containerPort === '6379')
 })
 
 const filteredEnv = computed(() => {
@@ -363,6 +373,14 @@ function selectRole(role: string) {
 
           <span class="w-[1px] h-[14px] bg-[#333333] mx-1" />
 
+          <button
+            v-if="isRedisContainer"
+            class="ide-icon-btn danger"
+            title="打开 Redis 数据预览工具 (Tiny RDM 风格)"
+            @click="emit('open-redis')"
+          >
+            <Database :size="14" class="text-[#f48771]" />
+          </button>
           <button
             class="ide-icon-btn accent"
             title="查看实时日志流 (docker logs -f)"
