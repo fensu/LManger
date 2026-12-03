@@ -3,6 +3,7 @@
 import {db} from '../models';
 import {lansync} from '../models';
 import {main} from '../models';
+import {esops} from '../models';
 import {docker} from '../models';
 import {monitor} from '../models';
 import {sftpops} from '../models';
@@ -33,11 +34,23 @@ export function DeleteRemotePath(arg1:number,arg2:string):Promise<void>;
 
 export function DeleteServer(arg1:number):Promise<void>;
 
+export function DeleteSnippet(arg1:number):Promise<void>;
+
 export function DownloadAndApplyUpdate(arg1:string,arg2:string):Promise<void>;
 
 export function DownloadRemoteFile(arg1:number,arg2:string):Promise<string>;
 
+export function ESExecuteDSL(arg1:esops.ConnSpec,arg2:string,arg3:string,arg4:string):Promise<esops.DSLResult>;
+
+export function ESGetIndexMeta(arg1:esops.ConnSpec,arg2:string):Promise<esops.IndexMeta>;
+
+export function ESGetOverview(arg1:esops.ConnSpec):Promise<esops.Overview>;
+
+export function ESSearchDocs(arg1:esops.ConnSpec,arg2:string,arg3:string,arg4:number,arg5:number):Promise<esops.SearchResult>;
+
 export function ExportConfig(arg1:string):Promise<string>;
+
+export function ExportLogsToFile(arg1:string,arg2:string):Promise<string>;
 
 export function FetchLanSyncDiff(arg1:string,arg2:string):Promise<lansync.SyncDiffResult>;
 
@@ -75,6 +88,8 @@ export function ListServerContainersCached(arg1:number,arg2:boolean):Promise<Arr
 
 export function ListServers():Promise<Array<db.Server>>;
 
+export function ListSnippets():Promise<Array<db.CommandSnippet>>;
+
 export function MakeRemoteDir(arg1:number,arg2:string):Promise<void>;
 
 export function OpenBrowserURL(arg1:string):Promise<void>;
@@ -90,6 +105,8 @@ export function PickPrivateKeyFile():Promise<string>;
 export function PickSingleLocalFile():Promise<string>;
 
 export function ProbeAllServers():Promise<Array<sshpool.ServerMetrics>>;
+
+export function QuitApp():Promise<void>;
 
 export function ReadRemoteFile(arg1:number,arg2:string):Promise<string>;
 
@@ -142,6 +159,8 @@ export function SaveMountMapping(arg1:db.MountSyncMapping):Promise<void>;
 export function SaveProject(arg1:db.Project):Promise<number>;
 
 export function SaveServer(arg1:db.ServerInput):Promise<number>;
+
+export function SaveSnippet(arg1:db.CommandSnippet):Promise<number>;
 
 export function StartHostTerminalAtPath(arg1:number,arg2:string,arg3:number,arg4:number):Promise<string>;
 

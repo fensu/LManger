@@ -49,6 +49,7 @@ import type {
 import { getRoleMeta, ROLE_META } from '../types'
 import { api } from '../api'
 import { useI18n } from '../i18n'
+import { isPluginEnabled } from '../plugins/registry'
 
 const { t } = useI18n()
 
@@ -76,6 +77,7 @@ const emit = defineEmits<{
   (e: 'open-host-path-terminal', remotePath: string): void
   (e: 'browse-remote-dir', remotePath: string): void
   (e: 'open-redis'): void
+  (e: 'open-es'): void
   (e: 'open-external-terminal'): void
   (e: 'open-radar'): void
   (e: 'unbind'): void
@@ -197,6 +199,14 @@ const isRedisContainer = computed(() => {
   const nameImg = `${props.selected.containerName} ${props.detail?.image || ''}`.toLowerCase()
   if (/redis|valkey/.test(nameImg)) return true
   return (props.detail?.ports || []).some((p) => p.containerPort === '6379')
+})
+
+const isESContainer = computed(() => {
+  if (!props.selected) return false
+  if (props.selected.roleTag === 'es') return true
+  const nameImg = `${props.selected.containerName} ${props.detail?.image || ''}`.toLowerCase()
+  if (/elastic|opensearch|\bes\b/.test(nameImg)) return true
+  return (props.detail?.ports || []).some((p) => p.containerPort === '9200')
 })
 
 const filteredEnv = computed(() => {
@@ -472,15 +482,26 @@ function selectRole(role: string) {
               <ExternalLink :size="13" />
             </button>
 
-            <!-- Redis Browser (prominent when Redis container detected) -->
+            <!-- Redis Browser (prominent when Redis container detected & plugin enabled) -->
             <button
-              v-if="isRedisContainer"
+              v-if="isRedisContainer && isPluginEnabled('redis-browser')"
               class="inline-flex items-center gap-1.5 px-3 h-[28px] rounded-[3px] fs-xs font-semibold text-white bg-[#e11d48] hover:bg-[#be123c] transition-colors ml-1"
               title="Redis Browser (Tiny RDM)"
               @click="emit('open-redis')"
             >
               <Database :size="13" />
               <span>{{ t('ws.redisData') }}</span>
+            </button>
+
+            <!-- Elasticsearch Browser (prominent when ES container detected & plugin enabled) -->
+            <button
+              v-if="isESContainer && isPluginEnabled('es-browser')"
+              class="inline-flex items-center gap-1.5 px-3 h-[28px] rounded-[3px] fs-xs font-semibold text-white bg-[#7c3aed] hover:bg-[#6d28d9] transition-colors ml-1"
+              title="Elasticsearch Browser (SSH Tunnel)"
+              @click="emit('open-es')"
+            >
+              <Database :size="13" />
+              <span>ES 浏览器</span>
             </button>
           </div>
         </div>

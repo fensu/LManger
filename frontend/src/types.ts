@@ -374,12 +374,90 @@ export interface RedisKeyDetail {
   ttl: number
   length: number
   encoding: string
+  truncated?: boolean
   hexVal: string
   stringVal: string
   hashVal: RedisHashEntry[]
   listVal: string[]
   setVal: string[]
   zsetVal: RedisZSetEntry[]
+}
+
+// --- Elasticsearch Browser ---
+
+export interface ESConnSpec {
+  serverId: number
+  containerName: string
+  hostPort: string
+  containerIp: string
+  scheme: string // 'http' | 'https'
+  username: string
+  password: string
+  saveAuth: boolean
+}
+
+export interface ESIndexInfo {
+  name: string
+  health: string
+  status: string
+  docsCount: number
+  storeSize: string
+  storeBytes: number
+  pri: string
+  rep: string
+}
+
+export interface ESOverview {
+  connected: boolean
+  authRequired: boolean
+  targetAddr: string
+  scheme: string
+  clusterName: string
+  status: string
+  version: string
+  nodeCount: number
+  indexCount: number
+  totalDocs: number
+  indices: ESIndexInfo[]
+  error: string
+}
+
+export interface ESDocHit {
+  id: string
+  index: string
+  score: number
+  source: string
+}
+
+export interface ESSearchResult {
+  total: number
+  tookMs: number
+  hits: ESDocHit[]
+}
+
+export interface ESIndexMeta {
+  index: string
+  mapping: string
+  settings: string
+}
+
+export interface ESDSLResult {
+  statusCode: number
+  tookMs: number
+  body: string
+  truncated: boolean
+}
+
+// --- Command Snippets (Linux Manual) ---
+
+export interface CommandSnippet {
+  id: number
+  title: string
+  category: string
+  command: string
+  description: string
+  createdAt?: string
+  builtin?: boolean
 }
 
 // --- Auto Update ---
@@ -414,12 +492,22 @@ export interface SelectedTarget {
   remark?: string
 }
 
+export interface LogEntry {
+  tsMs: number
+  timeStr: string
+  text: string
+  raw: string
+}
+
 export interface LogTabItem {
   id: string // streamId
   serverId: number
+  serverName: string
   containerName: string
   title: string
+  color: string
   lines: string[]
+  entries: LogEntry[]
   active: boolean
 }
 

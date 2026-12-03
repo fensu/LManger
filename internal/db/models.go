@@ -79,3 +79,13 @@ type ServiceCredential struct {
 	HasPassword       bool   `json:"hasPassword"`
 	UpdatedAt         string `json:"updatedAt"`
 }
+
+// CommandSnippet stores a user-defined Linux / Docker troubleshooting command.
+type CommandSnippet struct {
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	Category    string `json:"category"` // network, disk, process, docker, jvm, logs, custom
+	Command     string `json:"command"`
+	Description string `json:"description"`
+	CreatedAt   string `json:"createdAt"`
+}

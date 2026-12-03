@@ -113,6 +113,15 @@ CREATE TABLE IF NOT EXISTS service_credentials (
 	PRIMARY KEY(server_id, container_name, service_type),
 	FOREIGN KEY(server_id) REFERENCES servers(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS command_snippets (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	title TEXT NOT NULL,
+	category TEXT NOT NULL DEFAULT 'custom',
+	command TEXT NOT NULL,
+	description TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL DEFAULT ''
+);
 `
 	_, err := s.db.Exec(schema)
 	return err
@@ -476,5 +485,53 @@ func (s *Store) DeleteServiceCredential(serverID int64, containerName string, se
 		`DELETE FROM service_credentials WHERE server_id = ? AND container_name = ? AND service_type = ?`,
 		serverID, containerName, serviceType,
 	)
+	return err
+}
+
+// --- Command Snippets ---
+
+func (s *Store) ListSnippets() ([]CommandSnippet, error) {
+	rows, err := s.db.Query(`SELECT id, title, category, command, description, created_at FROM command_snippets ORDER BY id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	res := make([]CommandSnippet, 0)
+	for rows.Next() {
+		var sn CommandSnippet
+		if err := rows.Scan(&sn.ID, &sn.Title, &sn.Category, &sn.Command, &sn.Description, &sn.CreatedAt); err != nil {
+			return nil, err
+		}
+		res = append(res, sn)
+	}
+	return res, rows.Err()
+}
+
+func (s *Store) SaveSnippet(sn *CommandSnippet) (int64, error) {
+	if sn.Category == "" {
+		sn.Category = "custom"
+	}
+	if sn.CreatedAt == "" {
+		sn.CreatedAt = time.Now().Format(time.RFC3339)
+	}
+	if sn.ID > 0 {
+		_, err := s.db.Exec(
+			`UPDATE command_snippets SET title = ?, category = ?, command = ?, description = ? WHERE id = ?`,
+			sn.Title, sn.Category, sn.Command, sn.Description, sn.ID,
+		)
+		return sn.ID, err
+	}
+	res, err := s.db.Exec(
+		`INSERT INTO command_snippets (title, category, command, description, created_at) VALUES (?, ?, ?, ?, ?)`,
+		sn.Title, sn.Category, sn.Command, sn.Description, sn.CreatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func (s *Store) DeleteSnippet(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM command_snippets WHERE id = ?`, id)
 	return err
 }

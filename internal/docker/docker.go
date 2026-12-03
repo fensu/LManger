@@ -434,7 +434,7 @@ func (s *Service) StartLogStream(
 		return "", err
 	}
 
-	cmd := fmt.Sprintf("docker logs -f --tail %d %s", tail, ShellQuote(target))
+	cmd := fmt.Sprintf("docker logs -f -t --tail %d %s", tail, ShellQuote(target))
 	if err := sess.Start(cmd); err != nil {
 		_ = sess.Close()
 		return "", err

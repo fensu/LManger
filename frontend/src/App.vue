@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
+import MenuBar from './components/MenuBar.vue'
 import ActivityBar from './components/ActivityBar.vue'
 import PrimaryList from './components/PrimaryList.vue'
 import ContainerList from './components/ContainerList.vue'
@@ -8,12 +9,17 @@ import SettingsView from './components/SettingsView.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import ContainerWorkspace from './components/ContainerWorkspace.vue'
 import HostRadarPane from './components/HostRadarPane.vue'
-import RedisBrowserPane from './components/RedisBrowserPane.vue'
 import ConfigEditorPane from './components/ConfigEditorPane.vue'
 import RemoteFileBrowser from './components/RemoteFileBrowser.vue'
 import BottomPanel from './components/BottomPanel.vue'
 import StatusBar from './components/StatusBar.vue'
 import Modals from './components/Modals.vue'
+
+// Lazy-loaded plugin components (code-split by Vite to minimize initial memory & load time)
+const RedisBrowserPane = defineAsyncComponent(() => import('./components/RedisBrowserPane.vue'))
+const ESBrowserPane = defineAsyncComponent(() => import('./components/ESBrowserPane.vue'))
+const PluginManagerModal = defineAsyncComponent(() => import('./components/PluginManagerModal.vue'))
+const SnippetsDrawer = defineAsyncComponent(() => import('./components/SnippetsDrawer.vue'))
 import { api } from './api'
 import type {
   ConfigBookmark,
@@ -143,7 +149,7 @@ const loadingServers = ref<Record<number, boolean>>({})
 const activeServerId = ref<number | null>(null)
 const activeProjectId = ref<number | null>(null)
 
-// --- Host Radar (GPU + Top PID -> Docker) & Redis Browser ---
+// --- Host Radar (GPU + Top PID -> Docker), Redis & ES Browsers, Plugin & Snippets Modals ---
 const hostRadars = ref<Record<number, HostRadar>>({})
 const radarServerId = ref<number | null>(null)
 const loadingRadar = ref(false)
@@ -154,6 +160,15 @@ const redisSession = ref<{
   containerIp: string
   initialPassword: string
 } | null>(null)
+const esSession = ref<{
+  serverId: number
+  containerName: string
+  hostPort: string
+  containerIp: string
+} | null>(null)
+const pluginModalOpen = ref(false)
+const snippetsModalOpen = ref(false)
+const appVersion = ref('v1.2.0')
 
 // --- Selected Container ---
 const selected = ref<SelectedTarget | null>(null)
@@ -444,9 +459,115 @@ async function onDeleteMountMapping(remotePath: string) {
 function onSelectContainer(target: SelectedTarget) {
   radarServerId.value = null
   redisSession.value = null
+  esSession.value = null
   selected.value = target
   containerDetail.value = null
   inspectSelected()
+}
+
+function onOpenESBrowser() {
+  if (!selected.value || !containerDetail.value) return
+  radarServerId.value = null
+  redisSession.value = null
+  const p9200 = containerDetail.value.ports.find((p) => p.containerPort === '9200' && p.hostPort)
+  esSession.value = {
+    serverId: selected.value.serverId,
+    containerName: selected.value.containerName,
+    hostPort: p9200?.hostPort || containerDetail.value.ports.find((p) => p.hostPort)?.hostPort || '',
+    containerIp: containerDetail.value.ipAddress || '',
+  }
+}
+
+async function handleExportLogs(filename: string, content: string) {
+  try {
+    const saved = await api.exportLogsToFile(filename, content)
+    if (saved) {
+      notify(`日志已导出至 ${saved}`)
+    }
+  } catch (err: any) {
+    notify(`导出日志失败: ${err}`)
+  }
+}
+
+function sendSnippetToTerminal(cmd: string) {
+  if (!activeTerminalId.value) {
+    notify('请先打开一个 SSH 终端')
+    return
+  }
+  panelOpen.value = true
+  panelTab.value = 'terminal'
+  // Write command WITHOUT trailing newline for safety (user reviews & presses Enter)
+  api.terminalWrite(activeTerminalId.value, cmd)
+  notify('命令已填入当前终端，请确认后按回车执行')
+}
+
+function handleMenuAction(name: string) {
+  switch (name) {
+    case 'new-server':
+      editingServer.value = null
+      serverModalOpen.value = true
+      break
+    case 'new-project':
+      editingProject.value = null
+      projectModalOpen.value = true
+      break
+    case 'lan-sync':
+    case 'open-settings':
+    case 'open-about':
+      switchView('settings')
+      break
+    case 'quit':
+      api.quitApp()
+      break
+    case 'refresh-all':
+      refreshAll()
+      break
+    case 'copy-selected-container':
+      if (selected.value) {
+        api.copyText(selected.value.containerName)
+        notify(`已复制容器名: ${selected.value.containerName}`)
+      } else {
+        notify('当前未选中任何容器')
+      }
+      break
+    case 'view-servers':
+      switchView('servers')
+      break
+    case 'view-projects':
+      switchView('projects')
+      break
+    case 'toggle-panel':
+      panelOpen.value = !panelOpen.value
+      break
+    case 'toggle-theme':
+      themeMode.value = themeMode.value === 'dark' ? 'light' : 'dark'
+      break
+    case 'font-inc':
+      fontSize.value = Math.min(24, fontSize.value + 1)
+      break
+    case 'font-dec':
+      fontSize.value = Math.max(12, fontSize.value - 1)
+      break
+    case 'open-plugins':
+      pluginModalOpen.value = true
+      break
+    case 'open-snippets':
+      snippetsModalOpen.value = true
+      break
+    case 'open-multi-logs':
+      panelOpen.value = true
+      panelTab.value = 'logs'
+      break
+    case 'open-radar':
+      if (activeServerId.value) {
+        onOpenRadar(activeServerId.value)
+      } else if (servers.value.length > 0) {
+        onOpenRadar(servers.value[0].id)
+      } else {
+        notify('请先添加服务器')
+      }
+      break
+  }
 }
 
 // --- Server & Project Actions ---
@@ -673,7 +794,33 @@ function controlContainer(serverId: number, containerName: string, action: 'star
   })
 }
 
-// --- Logs ---
+// --- Logs (with RFC3339 timestamp parsing & 5,000-line ring buffer) ---
+const LOG_PALETTE = ['#4fc1ff', '#4ec9b0', '#dcdcaa', '#c586c0', '#f48771', '#ce9178', '#9cdcfe']
+
+function parseDockerLogLine(raw: string): { tsMs: number; timeStr: string; text: string; raw: string } {
+  // Docker -t prefixes lines with RFC3339Nano: "2026-12-03T11:42:35.123456789Z actual message"
+  const spIdx = raw.indexOf(' ')
+  if (spIdx >= 20 && spIdx <= 35 && raw[4] === '-' && raw[7] === '-' && raw[10] === 'T') {
+    const tsPart = raw.slice(0, spIdx)
+    const parsed = Date.parse(tsPart)
+    if (!Number.isNaN(parsed)) {
+      const d = new Date(parsed)
+      const hh = String(d.getHours()).padStart(2, '0')
+      const mm = String(d.getMinutes()).padStart(2, '0')
+      const ss = String(d.getSeconds()).padStart(2, '0')
+      const ms = String(d.getMilliseconds()).padStart(3, '0')
+      return {
+        tsMs: parsed,
+        timeStr: `${hh}:${mm}:${ss}.${ms}`,
+        text: raw.slice(spIdx + 1),
+        raw,
+      }
+    }
+  }
+  const now = Date.now()
+  return { tsMs: now, timeStr: '', text: raw, raw }
+}
+
 async function openLogStream(serverId: number, containerName: string) {
   panelOpen.value = true
   panelTab.value = 'logs'
@@ -687,12 +834,17 @@ async function openLogStream(serverId: number, containerName: string) {
 
   try {
     const streamId = await api.startLogStream(serverId, containerName, defaultLogTail.value)
+    const srv = servers.value.find((s) => s.id === serverId)
+    const color = LOG_PALETTE[logTabs.value.length % LOG_PALETTE.length]
     const tab: LogTabItem = {
       id: streamId,
       serverId,
+      serverName: srv?.name || srv?.host || `Server#${serverId}`,
       containerName,
       title: containerName,
+      color,
       lines: [],
+      entries: [],
       active: true,
     }
     logTabs.value.push(tab)
@@ -701,16 +853,24 @@ async function openLogStream(serverId: number, containerName: string) {
     api.onEvent(`docker:log:${streamId}`, (line: string) => {
       const target = logTabs.value.find((t) => t.id === streamId)
       if (!target) return
+      const entry = parseDockerLogLine(line)
       target.lines.push(line)
-      if (target.lines.length > 5000) {
-        target.lines.splice(0, target.lines.length - 4000)
+      target.entries.push(entry)
+      if (target.entries.length > 5000) {
+        const drop = target.entries.length - 4000
+        target.entries.splice(0, drop)
+        target.lines.splice(0, drop)
       }
     })
     api.onEvent(`docker:log-exit:${streamId}`, (errMsg: string) => {
       const target = logTabs.value.find((t) => t.id === streamId)
       if (target) {
         target.active = false
-        if (errMsg) target.lines.push(`[stream ended: ${errMsg}]`)
+        if (errMsg) {
+          const msg = `[stream ended: ${errMsg}]`
+          target.lines.push(msg)
+          target.entries.push({ tsMs: Date.now(), timeStr: '', text: msg, raw: msg })
+        }
       }
     })
   } catch (err: any) {
@@ -736,7 +896,10 @@ function closeLogTab(streamId: string) {
 
 function clearLogTab(streamId: string) {
   const target = logTabs.value.find((t) => t.id === streamId)
-  if (target) target.lines = []
+  if (target) {
+    target.lines = []
+    target.entries = []
+  }
 }
 
 // --- Terminal ---
@@ -1079,6 +1242,9 @@ onMounted(async () => {
   })
 
   await loadBaseData()
+  api.getAppVersion().then((v) => {
+    if (v) appVersion.value = v
+  }).catch(() => {})
   if (localStorage.getItem('lmanger.lanSync.enabled') === 'true') {
     api.configureLanSync({
       enabled: true,
@@ -1102,6 +1268,15 @@ onBeforeUnmount(() => {
 <template>
   <NConfigProvider :theme="themeMode === 'dark' ? darkTheme : null" class="w-full h-full">
     <div class="w-full h-full flex flex-col overflow-hidden bg-[#1f1f1f]">
+      <!-- Top 28px Native Desktop IDE Menu Bar -->
+      <MenuBar
+        :theme-mode="themeMode"
+        :panel-open="panelOpen"
+        :active-view="activeView"
+        :app-version="appVersion"
+        @action="handleMenuAction"
+      />
+
       <!-- Main 3-Column IDE Body -->
       <div class="flex-1 flex min-h-0 overflow-hidden">
         <!-- 0. Far-Left Narrow Activity Bar (44px) -->
@@ -1218,6 +1393,16 @@ onBeforeUnmount(() => {
               @notify="notify"
               @request-confirm="requestConfirm"
             />
+            <ESBrowserPane
+              v-else-if="esSession"
+              :server-id="esSession.serverId"
+              :container-name="esSession.containerName"
+              :host-port="esSession.hostPort"
+              :container-ip="esSession.containerIp"
+              @close="esSession = null"
+              @notify="notify"
+              @request-confirm="requestConfirm"
+            />
             <ContainerWorkspace
               v-else
               :selected="selected"
@@ -1240,6 +1425,7 @@ onBeforeUnmount(() => {
               @open-host-path-terminal="(p) => selected && openHostPathTerminal(selected.serverId, p)"
               @browse-remote-dir="(p) => selected && openRemoteFileBrowser(selected.serverId, p)"
               @open-redis="onOpenRedisBrowser"
+              @open-es="onOpenESBrowser"
               @open-external-terminal="openExternalTerminal"
               @open-radar="selected && onOpenRadar(selected.serverId)"
               @unbind="onUnbindSelected"
@@ -1305,6 +1491,8 @@ onBeforeUnmount(() => {
                 :terminal-tabs="terminalTabs"
                 :active-terminal-id="activeTerminalId"
                 :transfers="transfers"
+                :servers="servers"
+                :server-containers="serverContainers"
                 :font-size="fontSize"
                 @toggle-maximize="panelMaximized = !panelMaximized"
                 @close-panel="panelOpen = false"
@@ -1312,6 +1500,10 @@ onBeforeUnmount(() => {
                 @close-log="closeLogTab"
                 @clear-log="clearLogTab"
                 @stop-log="stopLogStream"
+                @add-log-stream="openLogStream"
+                @load-server-containers="(sid) => fetchServerContainers(sid, false)"
+                @export-logs="handleExportLogs"
+                @open-snippets="snippetsModalOpen = true"
                 @select-terminal="(id) => (activeTerminalId = id)"
                 @close-terminal="closeTerminalTab"
                 @new-terminal="selected && openTerminal(selected.serverId, selected.containerName)"
@@ -1367,6 +1559,23 @@ onBeforeUnmount(() => {
         :confirm-text="confirmBtnText"
         :danger="confirmDanger"
         @confirm="runConfirmedAction"
+      />
+
+      <!-- Plugin Management Center -->
+      <PluginManagerModal
+        v-if="pluginModalOpen"
+        v-model:show="pluginModalOpen"
+        @notify="notify"
+      />
+
+      <!-- Linux / Docker Troubleshooting Command Manual -->
+      <SnippetsDrawer
+        v-if="snippetsModalOpen"
+        v-model:show="snippetsModalOpen"
+        :has-active-terminal="Boolean(activeTerminalId)"
+        @send-to-terminal="sendSnippetToTerminal"
+        @notify="notify"
+        @request-confirm="requestConfirm"
       />
     </div>
   </NConfigProvider>

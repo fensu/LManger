@@ -11,6 +11,7 @@ import (
 	"LManger/internal/crypto"
 	"LManger/internal/db"
 	"LManger/internal/docker"
+	"LManger/internal/esops"
 	"LManger/internal/lansync"
 	"LManger/internal/monitor"
 	"LManger/internal/redisops"
@@ -39,6 +40,7 @@ type App struct {
 	monitor        *monitor.Service
 	lanSync        *lansync.Service
 	redis          *redisops.Service
+	es             *esops.Service
 	sftp           *sftpops.Service
 	term           *terminal.Service
 	stopPoll       chan struct{}
@@ -81,6 +83,7 @@ func (a *App) startup(ctx context.Context) {
 	a.monitor = monitor.NewService(a.pool)
 	a.lanSync = lansync.NewService(store)
 	a.redis = redisops.NewService(a.pool, store, c)
+	a.es = esops.NewService(a.pool, store, c)
 	a.sftp = sftpops.NewService(a.pool)
 	a.term = terminal.NewService(a.pool)
 
@@ -687,4 +690,73 @@ func (a *App) RedisExecCommand(spec redisops.ConnSpec, dbIdx int, cmdLine string
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return a.redis.ExecCommand(ctx, spec, dbIdx, cmdLine)
+}
+
+// --- Elasticsearch Browser (SSH Tunneled, Zero Extra Dependencies) ---
+
+func (a *App) ESGetOverview(spec esops.ConnSpec) *esops.Overview {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return a.es.GetOverview(ctx, spec)
+}
+
+func (a *App) ESSearchDocs(spec esops.ConnSpec, index, query string, from, size int) (*esops.SearchResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return a.es.SearchDocs(ctx, spec, index, query, from, size)
+}
+
+func (a *App) ESGetIndexMeta(spec esops.ConnSpec, index string) (*esops.IndexMeta, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.es.GetIndexMeta(ctx, spec, index)
+}
+
+func (a *App) ESExecuteDSL(spec esops.ConnSpec, method, path, body string) (*esops.DSLResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	return a.es.ExecuteDSL(ctx, spec, method, path, body)
+}
+
+// --- Command Snippets (Linux Troubleshooting Manual) ---
+
+func (a *App) ListSnippets() ([]db.CommandSnippet, error) {
+	return a.store.ListSnippets()
+}
+
+func (a *App) SaveSnippet(sn db.CommandSnippet) (int64, error) {
+	return a.store.SaveSnippet(&sn)
+}
+
+func (a *App) DeleteSnippet(id int64) error {
+	return a.store.DeleteSnippet(id)
+}
+
+// --- Log Export & App Lifecycle ---
+
+func (a *App) ExportLogsToFile(defaultFilename string, content string) (string, error) {
+	if defaultFilename == "" {
+		defaultFilename = fmt.Sprintf("lmanger-logs-%s.log", time.Now().Format("20060102-150405"))
+	}
+	savePath, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "导出日志文件",
+		DefaultFilename: defaultFilename,
+		Filters: []runtime.FileFilter{
+			{DisplayName: "Log / Text Files (*.log, *.txt)", Pattern: "*.log;*.txt"},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	if savePath == "" {
+		return "", nil
+	}
+	if err := os.WriteFile(savePath, []byte(content), 0o644); err != nil {
+		return "", err
+	}
+	return savePath, nil
+}
+
+func (a *App) QuitApp() {
+	runtime.Quit(a.ctx)
 }

@@ -880,6 +880,12 @@ onMounted(() => {
             <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 select-text">
               <!-- STRING -->
               <template v-if="keyDetail.type === 'string'">
+                <div
+                  v-if="keyDetail.truncated"
+                  class="px-2.5 py-1.5 rounded-[3px] bg-[#cca700]/15 border border-[#cca700]/40 fs-xs text-[#dcdcaa] shrink-0"
+                >
+                  大 Value 保护：当前值体积 {{ (keyDetail.length / 1024).toFixed(1) }} KB，为防止界面卡顿已安全截断前 256 KB 预览（请勿直接覆盖保存）。
+                </div>
                 <div class="flex items-center justify-between shrink-0 flex-wrap gap-1.5">
                   <div class="flex items-center gap-2">
                     <span class="fs-xs text-[#7a7a7a] font-mono">长度: {{ keyDetail.length }} bytes</span>

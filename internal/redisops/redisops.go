@@ -73,6 +73,7 @@ type KeyValueDetail struct {
 	TTL        int64       `json:"ttl"` // seconds; -1 persistent; -2 missing
 	Length     int64       `json:"length"`
 	Encoding   string      `json:"encoding"` // utf8, java-string, gzip, binary
+	Truncated  bool        `json:"truncated"`
 	StringVal  string      `json:"stringVal"`
 	HexVal     string      `json:"hexVal"`
 	HashVal    []HashEntry `json:"hashVal"`
@@ -420,11 +421,17 @@ func (s *Service) GetKeyValue(ctx context.Context, spec ConnSpec, dbIdx int, key
 		if err != nil {
 			return nil, err
 		}
-		decoded, enc, hexStr := decodeDisplayValue(val)
+		detail.Length = int64(len(val))
+		const maxPreviewBytes = 256 * 1024 // 256KB UI safety cap
+		sample := val
+		if len(sample) > maxPreviewBytes {
+			sample = sample[:maxPreviewBytes]
+			detail.Truncated = true
+		}
+		decoded, enc, hexStr := decodeDisplayValue(sample)
 		detail.StringVal = decoded
 		detail.Encoding = enc
 		detail.HexVal = hexStr
-		detail.Length = int64(len(val))
 
 	case "hash":
 		m, err := rdb.HGetAll(ctx, key).Result()

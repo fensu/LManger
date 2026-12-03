@@ -2,12 +2,18 @@ import type {
   ApplySyncRequest,
   ApplySyncSummary,
   BatchActionResult,
+  CommandSnippet,
   ConfigBookmark,
   ContainerDetail,
   ContainerNote,
   ContainerStats,
   ContainerSummary,
   DiscoveredPeer,
+  ESConnSpec,
+  ESDSLResult,
+  ESIndexMeta,
+  ESOverview,
+  ESSearchResult,
   HostRadar,
   ImportSummary,
   LanSyncConfig,
@@ -125,6 +131,17 @@ declare global {
           GetAppVersion(): Promise<string>
           CheckForUpdate(): Promise<UpdateInfo>
           DownloadAndApplyUpdate(assetUrl: string, assetName: string): Promise<void>
+
+          ESGetOverview(spec: ESConnSpec): Promise<ESOverview>
+          ESSearchDocs(spec: ESConnSpec, index: string, query: string, from: number, size: number): Promise<ESSearchResult>
+          ESGetIndexMeta(spec: ESConnSpec, index: string): Promise<ESIndexMeta>
+          ESExecuteDSL(spec: ESConnSpec, method: string, path: string, body: string): Promise<ESDSLResult>
+
+          ListSnippets(): Promise<CommandSnippet[]>
+          SaveSnippet(sn: CommandSnippet): Promise<number>
+          DeleteSnippet(id: number): Promise<void>
+          ExportLogsToFile(defaultFilename: string, content: string): Promise<string>
+          QuitApp(): Promise<void>
         }
       }
     }
@@ -252,6 +269,20 @@ export const api = {
   checkForUpdate: () => app().CheckForUpdate(),
   downloadAndApplyUpdate: (assetUrl: string, assetName: string) =>
     app().DownloadAndApplyUpdate(assetUrl, assetName),
+
+  esGetOverview: (spec: ESConnSpec) => app().ESGetOverview(spec),
+  esSearchDocs: (spec: ESConnSpec, index: string, query: string, from = 0, size = 20) =>
+    app().ESSearchDocs(spec, index, query, from, size),
+  esGetIndexMeta: (spec: ESConnSpec, index: string) => app().ESGetIndexMeta(spec, index),
+  esExecuteDSL: (spec: ESConnSpec, method: string, path: string, body: string) =>
+    app().ESExecuteDSL(spec, method, path, body),
+
+  listSnippets: () => app().ListSnippets(),
+  saveSnippet: (sn: CommandSnippet) => app().SaveSnippet(sn),
+  deleteSnippet: (id: number) => app().DeleteSnippet(id),
+  exportLogsToFile: (defaultFilename: string, content: string) =>
+    app().ExportLogsToFile(defaultFilename, content),
+  quitApp: () => app().QuitApp(),
 
   copyText: (text: string) => ClipboardSetText(text),
   onEvent: EventsOn,

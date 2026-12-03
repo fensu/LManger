@@ -50,6 +50,10 @@ export function DeleteServer(arg1) {
   return window['go']['main']['App']['DeleteServer'](arg1);
 }
 
+export function DeleteSnippet(arg1) {
+  return window['go']['main']['App']['DeleteSnippet'](arg1);
+}
+
 export function DownloadAndApplyUpdate(arg1, arg2) {
   return window['go']['main']['App']['DownloadAndApplyUpdate'](arg1, arg2);
 }
@@ -58,8 +62,28 @@ export function DownloadRemoteFile(arg1, arg2) {
   return window['go']['main']['App']['DownloadRemoteFile'](arg1, arg2);
 }
 
+export function ESExecuteDSL(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['ESExecuteDSL'](arg1, arg2, arg3, arg4);
+}
+
+export function ESGetIndexMeta(arg1, arg2) {
+  return window['go']['main']['App']['ESGetIndexMeta'](arg1, arg2);
+}
+
+export function ESGetOverview(arg1) {
+  return window['go']['main']['App']['ESGetOverview'](arg1);
+}
+
+export function ESSearchDocs(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['ESSearchDocs'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function ExportConfig(arg1) {
   return window['go']['main']['App']['ExportConfig'](arg1);
+}
+
+export function ExportLogsToFile(arg1, arg2) {
+  return window['go']['main']['App']['ExportLogsToFile'](arg1, arg2);
 }
 
 export function FetchLanSyncDiff(arg1, arg2) {
@@ -134,6 +158,10 @@ export function ListServers() {
   return window['go']['main']['App']['ListServers']();
 }
 
+export function ListSnippets() {
+  return window['go']['main']['App']['ListSnippets']();
+}
+
 export function MakeRemoteDir(arg1, arg2) {
   return window['go']['main']['App']['MakeRemoteDir'](arg1, arg2);
 }
@@ -164,6 +192,10 @@ export function PickSingleLocalFile() {
 
 export function ProbeAllServers() {
   return window['go']['main']['App']['ProbeAllServers']();
+}
+
+export function QuitApp() {
+  return window['go']['main']['App']['QuitApp']();
 }
 
 export function ReadRemoteFile(arg1, arg2) {
@@ -268,6 +300,10 @@ export function SaveProject(arg1) {
 
 export function SaveServer(arg1) {
   return window['go']['main']['App']['SaveServer'](arg1);
+}
+
+export function SaveSnippet(arg1) {
+  return window['go']['main']['App']['SaveSnippet'](arg1);
 }
 
 export function StartHostTerminalAtPath(arg1, arg2, arg3, arg4) {

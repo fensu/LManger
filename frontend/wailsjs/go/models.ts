@@ -1,5 +1,27 @@
 export namespace db {
 	
+	export class CommandSnippet {
+	    id: number;
+	    title: string;
+	    category: string;
+	    command: string;
+	    description: string;
+	    createdAt: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommandSnippet(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.category = source["category"];
+	        this.command = source["command"];
+	        this.description = source["description"];
+	        this.createdAt = source["createdAt"];
+	    }
+	}
 	export class ConfigBookmark {
 	    id: number;
 	    projectContainerId: number;
@@ -321,6 +343,201 @@ export namespace docker {
 	}
 	
 	
+
+}
+
+export namespace esops {
+	
+	export class ConnSpec {
+	    serverId: number;
+	    containerName: string;
+	    hostPort: string;
+	    containerIp: string;
+	    scheme: string;
+	    username: string;
+	    password: string;
+	    saveAuth: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ConnSpec(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.serverId = source["serverId"];
+	        this.containerName = source["containerName"];
+	        this.hostPort = source["hostPort"];
+	        this.containerIp = source["containerIp"];
+	        this.scheme = source["scheme"];
+	        this.username = source["username"];
+	        this.password = source["password"];
+	        this.saveAuth = source["saveAuth"];
+	    }
+	}
+	export class DSLResult {
+	    statusCode: number;
+	    tookMs: number;
+	    body: string;
+	    truncated: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new DSLResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.statusCode = source["statusCode"];
+	        this.tookMs = source["tookMs"];
+	        this.body = source["body"];
+	        this.truncated = source["truncated"];
+	    }
+	}
+	export class DocHit {
+	    id: string;
+	    index: string;
+	    score: number;
+	    source: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DocHit(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.index = source["index"];
+	        this.score = source["score"];
+	        this.source = source["source"];
+	    }
+	}
+	export class IndexInfo {
+	    name: string;
+	    health: string;
+	    status: string;
+	    docsCount: number;
+	    storeSize: string;
+	    storeBytes: number;
+	    pri: string;
+	    rep: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new IndexInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.health = source["health"];
+	        this.status = source["status"];
+	        this.docsCount = source["docsCount"];
+	        this.storeSize = source["storeSize"];
+	        this.storeBytes = source["storeBytes"];
+	        this.pri = source["pri"];
+	        this.rep = source["rep"];
+	    }
+	}
+	export class IndexMeta {
+	    index: string;
+	    mapping: string;
+	    settings: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new IndexMeta(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.index = source["index"];
+	        this.mapping = source["mapping"];
+	        this.settings = source["settings"];
+	    }
+	}
+	export class Overview {
+	    connected: boolean;
+	    authRequired: boolean;
+	    targetAddr: string;
+	    scheme: string;
+	    clusterName: string;
+	    status: string;
+	    version: string;
+	    nodeCount: number;
+	    indexCount: number;
+	    totalDocs: number;
+	    indices: IndexInfo[];
+	    error: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Overview(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.connected = source["connected"];
+	        this.authRequired = source["authRequired"];
+	        this.targetAddr = source["targetAddr"];
+	        this.scheme = source["scheme"];
+	        this.clusterName = source["clusterName"];
+	        this.status = source["status"];
+	        this.version = source["version"];
+	        this.nodeCount = source["nodeCount"];
+	        this.indexCount = source["indexCount"];
+	        this.totalDocs = source["totalDocs"];
+	        this.indices = this.convertValues(source["indices"], IndexInfo);
+	        this.error = source["error"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class SearchResult {
+	    total: number;
+	    tookMs: number;
+	    hits: DocHit[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SearchResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.total = source["total"];
+	        this.tookMs = source["tookMs"];
+	        this.hits = this.convertValues(source["hits"], DocHit);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 
 }
 
@@ -1023,6 +1240,7 @@ export namespace redisops {
 	    ttl: number;
 	    length: number;
 	    encoding: string;
+	    truncated: boolean;
 	    stringVal: string;
 	    hexVal: string;
 	    hashVal: HashEntry[];
@@ -1041,6 +1259,7 @@ export namespace redisops {
 	        this.ttl = source["ttl"];
 	        this.length = source["length"];
 	        this.encoding = source["encoding"];
+	        this.truncated = source["truncated"];
 	        this.stringVal = source["stringVal"];
 	        this.hexVal = source["hexVal"];
 	        this.hashVal = this.convertValues(source["hashVal"], HashEntry);
