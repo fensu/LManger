@@ -48,9 +48,10 @@
 
 ## 下载与使用
 
-### Windows 绿色免安装版（推荐）
-前往 [GitHub Releases](https://github.com/fensu/LManger/releases) 下载：
-- `LManger-vX.Y.Z-windows-amd64-portable.zip`（解压后双击 `LManger.exe` 即可使用，无需安装）
+前往 [GitHub Releases](https://github.com/fensu/LManger/releases) 下载对应系统安装包：
+- **Windows (x64 绿色免安装版)**：`LManger-vX.Y.Z-windows-amd64-portable.zip`（解压双击 `LManger.exe` 即用）
+- **macOS (Universal · Apple Silicon & Intel)**：`LManger-vX.Y.Z-macos-universal.zip`（解压拖入「应用程序」）
+- **Linux (x64)**：`LManger-vX.Y.Z-linux-amd64.tar.gz`（需系统已安装 `webkit2gtk-4.0`）
 
 ### 本地源码编译
 环境要求：Go 1.23+、Node.js 20+、Wails CLI v2

@@ -249,13 +249,63 @@ func OpenExternalTerminal(host string, port int, username string, containerName 
 		args = append(args, remoteCmd)
 	}
 
-	if runtime.GOOS == "windows" {
+	switch runtime.GOOS {
+	case "windows":
 		if wtPath, err := exec.LookPath("wt.exe"); err == nil {
 			wtArgs := append([]string{"ssh"}, args...)
 			return exec.Command(wtPath, wtArgs...).Start()
 		}
 		cmdArgs := append([]string{"/c", "start", "ssh"}, args...)
 		return exec.Command("cmd.exe", cmdArgs...).Start()
+	case "darwin":
+		sshCmd := "ssh " + joinShellArgs(args)
+		script := fmt.Sprintf(`tell application "Terminal" to do script %q`, sshCmd)
+		return exec.Command("osascript", "-e", script).Start()
+	case "linux":
+		sshArgs := append([]string{"ssh"}, args...)
+		for _, term := range []struct {
+			bin  string
+			flag string
+		}{
+			{"x-terminal-emulator", "-e"},
+			{"gnome-terminal", "--"},
+			{"konsole", "-e"},
+			{"xterm", "-e"},
+		} {
+			if p, err := exec.LookPath(term.bin); err == nil {
+				return exec.Command(p, append([]string{term.flag}, sshArgs...)...).Start()
+			}
+		}
+		return fmt.Errorf("未检测到可用的 Linux 终端模拟器")
+	default:
+		return fmt.Errorf("当前系统 (%s) 暂不支持唤起外部终端", runtime.GOOS)
 	}
-	return fmt.Errorf("external terminal launcher is configured for Windows")
+}
+
+func joinShellArgs(args []string) string {
+	out := make([]string, 0, len(args))
+	for _, a := range args {
+		if a == "" || containsSpaceOrQuote(a) {
+			out = append(out, docker.ShellQuote(a))
+		} else {
+			out = append(out, a)
+		}
+	}
+	res := ""
+	for i, s := range out {
+		if i > 0 {
+			res += " "
+		}
+		res += s
+	}
+	return res
+}
+
+func containsSpaceOrQuote(s string) bool {
+	for _, r := range s {
+		if r == ' ' || r == '\'' || r == '"' || r == ';' {
+			return true
+		}
+	}
+	return false
 }

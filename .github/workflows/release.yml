@@ -7,18 +7,17 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.0.0)'
+        description: 'Release tag name (e.g. v1.0.1)'
         required: false
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: write
 
 jobs:
   build-windows:
-    name: Build Windows Portable (amd64)
+    name: Build Windows (amd64 Portable)
     runs-on: windows-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,6 +35,12 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Build Frontend (required before go test for embed)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
       - name: Run Go Unit Tests
         run: go test -v ./...
 
@@ -44,15 +49,12 @@ jobs:
 
       - name: Build Windows Executable (Zero CGO)
         shell: pwsh
-        run: |
-          wails build -clean -platform windows/amd64
+        run: wails build -clean -s -platform windows/amd64
 
-      - name: Package Windows Portable ZIP (绿色免安装版)
+      - name: Package Windows Portable ZIP
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } elseif ("${{ github.event.inputs.tag }}" -ne "") { "${{ github.event.inputs.tag }}" } else { "v1.0.0" }
-          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
-
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } elseif ("${{ github.event.inputs.tag }}" -ne "") { "${{ github.event.inputs.tag }}" } else { "v1.0.1" }
           $distDir = "release_dist"
           $portableDir = "$distDir\LManger-$tag-windows-amd64-portable"
           New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
@@ -71,30 +73,164 @@ jobs:
           5. 社区支持：https://linux.do
           "@ | Out-File -FilePath "$portableDir\使用说明.txt" -Encoding utf8
 
-          $zipPath = "$distDir\LManger-$tag-windows-amd64-portable.zip"
-          Compress-Archive -Path "$portableDir\*" -DestinationPath $zipPath -Force
-
+          Compress-Archive -Path "$portableDir\*" -DestinationPath "$distDir\LManger-$tag-windows-amd64-portable.zip" -Force
           Copy-Item "build\bin\LManger.exe" "$distDir\LManger-$tag-windows-amd64.exe"
-          Get-ChildItem $distDir
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: |
+            release_dist/LManger-*-windows-amd64-portable.zip
+            release_dist/LManger-*-windows-amd64.exe
+
+  build-macos:
+    name: Build macOS (Universal arm64 + amd64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Go Unit Tests
+        run: go test -v ./...
+
+      - name: Install Wails CLI v2
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
+
+      - name: Build macOS Universal App
+        run: wails build -clean -s -platform darwin/universal
+
+      - name: Package macOS Universal ZIP
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}"
+          [ -z "$TAG" ] && TAG="v1.0.1"
+          mkdir -p release_dist
+          ditto -c -k --sequesterRsrc --keepParent "build/bin/LManger.app" "release_dist/LManger-${TAG}-macos-universal.zip"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: release_dist/LManger-*-macos-universal.zip
+
+  build-linux:
+    name: Build Linux (amd64)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK3 & WebKit2GTK dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Go Unit Tests
+        run: go test -v ./...
+
+      - name: Install Wails CLI v2
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
+
+      - name: Build Linux Binary
+        run: wails build -clean -s -platform linux/amd64
+
+      - name: Package Linux Tarball
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}"
+          [ -z "$TAG" ] && TAG="v1.0.1"
+          PKG_DIR="release_dist/LManger-${TAG}-linux-amd64"
+          mkdir -p "$PKG_DIR"
+          cp build/bin/LManger "$PKG_DIR/LManger"
+          cp LICENSE "$PKG_DIR/LICENSE"
+          chmod +x "$PKG_DIR/LManger"
+          tar -czf "release_dist/LManger-${TAG}-linux-amd64.tar.gz" -C release_dist "LManger-${TAG}-linux-amd64"
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: release_dist/LManger-*-linux-amd64.tar.gz
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all_artifacts
+          merge-multiple: true
+
+      - name: Determine Release Tag
+        id: tag
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "name=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+          elif [ -n "${{ github.event.inputs.tag }}" ]; then
+            echo "name=${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "name=v1.0.1" >> $GITHUB_OUTPUT
+          fi
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          name: LManger ${{ env.RELEASE_TAG }}
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: LManger ${{ steps.tag.outputs.name }}
           generate_release_notes: true
           body: |
-            ## LManger ${{ env.RELEASE_TAG }}
+            ## LManger ${{ steps.tag.outputs.name }}
 
-            无 Agent、以项目为中心的多机 Docker 桌面运维客户端（Wails v2 + Go + Vue 3，纯 Go 无 CGO）。
+            无 Agent、以项目为中心的多机 Docker 桌面运维客户端（Wails v2 + Go + Vue 3，支持 Windows / macOS / Linux）。
 
             ### 下载说明
-            - **`LManger-${{ env.RELEASE_TAG }}-windows-amd64-portable.zip`**：Windows 64 位**绿色免安装版**，解压即用（推荐）。
-            - **`LManger-${{ env.RELEASE_TAG }}-windows-amd64.exe`**：单文件可执行程序。
+            - **Windows 64 位绿色免安装版**：`LManger-${{ steps.tag.outputs.name }}-windows-amd64-portable.zip`（解压即用，推荐）或单文件 `.exe`
+            - **macOS 通用版 (Apple Silicon & Intel)**：`LManger-${{ steps.tag.outputs.name }}-macos-universal.zip`
+            - **Linux 64 位**：`LManger-${{ steps.tag.outputs.name }}-linux-amd64.tar.gz`
 
             ---
             感谢 [Linux.do](https://linux.do) 社区的支持与交流！
-          files: |
-            release_dist/LManger-*-windows-amd64-portable.zip
-            release_dist/LManger-*-windows-amd64.exe
+          files: all_artifacts/*
