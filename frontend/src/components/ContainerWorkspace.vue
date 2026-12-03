@@ -338,82 +338,23 @@ function selectRole(role: string) {
           </div>
         </div>
 
-        <!-- Right Icon-Only Segmented Action Bar -->
-        <div class="flex items-center gap-0.5 shrink-0">
-          <button
-            class="ide-icon-btn success"
-            :disabled="actionBusy || detail?.running"
-            title="启动容器 (docker start)"
-            @click="emit('control', 'start')"
-          >
-            <Play :size="14" />
-          </button>
-          <button
-            class="ide-icon-btn danger"
-            :disabled="actionBusy || !detail?.running"
-            title="停止容器 (docker stop)"
-            @click="emit('control', 'stop')"
-          >
-            <Square :size="13" />
-          </button>
-          <button
-            class="ide-icon-btn warn"
-            :disabled="actionBusy"
-            title="重启容器 (docker restart)"
-            @click="emit('control', 'restart')"
-          >
-            <RotateCw :size="14" :class="{ 'animate-spin': actionBusy }" />
-          </button>
-
-          <span class="w-[1px] h-[14px] bg-[#333333] mx-1" />
-
-          <button
-            v-if="isRedisContainer"
-            class="ide-icon-btn danger"
-            title="打开 Redis 数据预览工具 (Tiny RDM 风格)"
-            @click="emit('open-redis')"
-          >
-            <Database :size="14" class="text-[#f48771]" />
-          </button>
-          <button
-            class="ide-icon-btn accent"
-            title="查看实时日志流 (docker logs -f)"
-            @click="emit('open-logs')"
-          >
-            <ScrollText :size="14" />
-          </button>
-          <button
-            class="ide-icon-btn success"
-            title="打开内置终端 (docker exec -it)"
-            @click="emit('open-terminal')"
-          >
-            <Terminal :size="14" />
-          </button>
-          <button
-            class="ide-icon-btn"
-            title="用 Windows Terminal 外部打开"
-            @click="emit('open-external-terminal')"
-          >
-            <ExternalLink :size="13" />
-          </button>
-
-          <span class="w-[1px] h-[14px] bg-[#333333] mx-1" />
-
+        <!-- Right Quick Refresh & Unbind only (main actions moved below Remark bar for visibility) -->
+        <div class="flex items-center gap-1 shrink-0">
           <button
             class="ide-icon-btn"
             :disabled="loading"
             title="刷新容器元数据 (docker inspect)"
             @click="emit('refresh')"
           >
-            <RefreshCw :size="13" :class="{ 'animate-spin': loading }" />
+            <RefreshCw :size="14" :class="{ 'animate-spin': loading }" />
           </button>
           <button
             v-if="selected.projectContainerId"
             class="ide-icon-btn danger"
-            title="从当前项目解绑此容器"
+            title="从当前项目移除此容器"
             @click="emit('unbind')"
           >
-            <Unlink :size="13" />
+            <Unlink :size="14" />
           </button>
         </div>
       </header>
@@ -459,6 +400,86 @@ function selectRole(role: string) {
           >
             <Pencil :size="12" />
           </button>
+        </div>
+
+        <!-- Dedicated Action Toolbar (below Remark bar, color-coded for instant clarity) -->
+        <div class="px-2.5 py-2 rounded-[3px] border border-[#2b2b2b] bg-[#181818] flex items-center justify-between gap-2 flex-wrap select-none">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <!-- Start (Green) -->
+            <button
+              class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium text-white bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+              :disabled="actionBusy || detail?.running"
+              title="启动容器 (docker start)"
+              @click="emit('control', 'start')"
+            >
+              <Play :size="13" />
+              <span>启动</span>
+            </button>
+
+            <!-- Stop (Red) -->
+            <button
+              class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium text-white bg-[#dc2626] hover:bg-[#b91c1c] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+              :disabled="actionBusy || !detail?.running"
+              title="停止容器 (docker stop)"
+              @click="emit('control', 'stop')"
+            >
+              <Square :size="12" />
+              <span>停止</span>
+            </button>
+
+            <!-- Restart (Yellow / Amber) -->
+            <button
+              class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium text-white bg-[#d97706] hover:bg-[#b45309] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+              :disabled="actionBusy"
+              title="重启容器 (docker restart)"
+              @click="emit('control', 'restart')"
+            >
+              <RotateCw :size="13" :class="{ 'animate-spin': actionBusy }" />
+              <span>重启</span>
+            </button>
+
+            <span class="w-[1px] h-[18px] bg-[#333333] mx-1" />
+
+            <!-- Logs -->
+            <button
+              class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium bg-[#252526] hover:bg-[#2a2d2e] border border-[#3a3a3a] text-[#4fc1ff] transition-colors"
+              title="查看实时日志流 (docker logs -f)"
+              @click="emit('open-logs')"
+            >
+              <ScrollText :size="13" />
+              <span>日志</span>
+            </button>
+
+            <!-- Built-in Terminal -->
+            <button
+              class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium bg-[#252526] hover:bg-[#2a2d2e] border border-[#3a3a3a] text-[#4ec9b0] transition-colors"
+              title="打开内置终端 (docker exec -it)"
+              @click="emit('open-terminal')"
+            >
+              <Terminal :size="13" />
+              <span>终端</span>
+            </button>
+
+            <!-- External Terminal -->
+            <button
+              class="ide-icon-btn border border-[#3a3a3a] bg-[#252526] h-[28px] w-[28px]"
+              title="用外部系统终端打开"
+              @click="emit('open-external-terminal')"
+            >
+              <ExternalLink :size="13" />
+            </button>
+
+            <!-- Redis Browser (prominent when Redis container detected) -->
+            <button
+              v-if="isRedisContainer"
+              class="inline-flex items-center gap-1.5 px-3 h-[28px] rounded-[3px] fs-xs font-semibold text-white bg-[#e11d48] hover:bg-[#be123c] transition-colors ml-1"
+              title="打开 Redis 数据预览与管理工具 (Tiny RDM 风格)"
+              @click="emit('open-redis')"
+            >
+              <Database :size="13" />
+              <span>Redis 数据</span>
+            </button>
+          </div>
         </div>
 
         <!-- Loading Skeleton Strip -->

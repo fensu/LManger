@@ -639,49 +639,60 @@ onMounted(() => {
       </div>
     </header>
 
-    <!-- Inline Auth Panel (shown on NOAUTH or when clicking Key icon) -->
+    <!-- Inline Auth Panel (vertical stacked layout) -->
     <div
       v-if="showAuthPanel || (overview && !overview.connected)"
-      class="p-4 bg-[#16161a] border-b border-[#2b2b2b] space-y-2.5 shrink-0"
+      class="p-4 bg-[#16161a] border-b border-[#2b2b2b] shrink-0"
     >
-      <div class="flex items-center justify-between">
-        <span class="fs-sm font-medium text-[#e5e5e5]">
-          {{ overview?.authRequired ? '该 Redis 需要密码认证' : 'Redis 连接认证设置' }}
-        </span>
-        <span v-if="overview?.targetAddr" class="fs-xs font-mono text-[#7a7a85]">
-          SSH 隧道 → {{ overview.targetAddr }}
-        </span>
-      </div>
+      <div class="max-w-[440px] space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="fs-sm font-semibold text-[#e5e5e5]">
+            {{ overview?.authRequired ? '该 Redis 需要密码认证' : 'Redis 连接认证设置' }}
+          </span>
+          <span v-if="overview?.targetAddr" class="fs-xs font-mono text-[#7a7a85]">
+            SSH 隧道 → {{ overview.targetAddr }}
+          </span>
+        </div>
 
-      <div v-if="overview?.error && !overview.connected" class="fs-xs font-mono text-[#f48771]">
-        {{ overview.error }}
-      </div>
+        <div v-if="overview?.error && !overview.connected" class="px-2.5 py-1.5 rounded-[3px] bg-[#f48771]/10 border border-[#f48771]/30 fs-xs font-mono text-[#f48771] break-all">
+          {{ overview.error }}
+        </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <input
-          v-model="username"
-          type="text"
-          class="ide-input w-[150px] font-mono fs-xs"
-          placeholder="ACL 用户名 (可选)"
-        />
-        <input
-          v-model="password"
-          type="password"
-          class="ide-input flex-1 min-w-[200px] font-mono fs-xs"
-          placeholder="输入 Redis 密码..."
-          @keyup.enter="connectAndLoad"
-        />
-        <label class="flex items-center gap-1.5 fs-xs text-[#999] cursor-pointer">
-          <input v-model="saveAuth" type="checkbox" class="accent-[#2f71e3]" />
-          <span>记住密码 (AES 加密)</span>
-        </label>
-        <button
-          class="px-3.5 h-[28px] rounded-[3px] bg-[#2f71e3] hover:bg-[#3f80f0] text-white fs-xs font-medium"
-          :disabled="connecting"
-          @click="connectAndLoad"
-        >
-          {{ connecting ? '连接中...' : '连接 Redis' }}
-        </button>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block fs-xs text-[#858585] mb-1">ACL 用户名（可选，默认留空）</label>
+            <input
+              v-model="username"
+              type="text"
+              class="ide-input w-full font-mono fs-sm"
+              placeholder="default"
+            />
+          </div>
+          <div>
+            <label class="block fs-xs text-[#858585] mb-1">Redis 密码</label>
+            <input
+              v-model="password"
+              type="password"
+              class="ide-input w-full font-mono fs-sm"
+              placeholder="输入 Redis 密码，回车连接..."
+              @keyup.enter="connectAndLoad"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-0.5">
+          <label class="flex items-center gap-1.5 fs-xs text-[#999] cursor-pointer">
+            <input v-model="saveAuth" type="checkbox" class="accent-[#2f71e3]" />
+            <span>记住密码 (AES 加密保存)</span>
+          </label>
+          <button
+            class="px-4 h-[30px] rounded-[4px] bg-[#2f71e3] hover:bg-[#3f80f0] text-white fs-xs font-medium"
+            :disabled="connecting"
+            @click="connectAndLoad"
+          >
+            {{ connecting ? '连接中...' : '连接 Redis' }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -694,11 +705,11 @@ onMounted(() => {
           <!-- Search & Separator Strip -->
           <div class="p-2 border-b border-[#2b2b2b] space-y-1.5 shrink-0">
             <div class="relative flex items-center">
-              <Search :size="12" class="absolute left-2 text-[#858585] pointer-events-none" />
+              <Search :size="13" class="absolute left-2.5 text-[#858585] pointer-events-none" />
               <input
                 v-model="pattern"
                 type="text"
-                class="ide-input w-full pl-6 pr-2 font-mono fs-xs"
+                class="ide-input w-full pl-8 pr-2 font-mono fs-xs"
                 placeholder="匹配模式 (如 user:*) 回车扫描"
                 @keyup.enter="scanFresh"
               />

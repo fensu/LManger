@@ -238,19 +238,19 @@ function toggleGroup(key: string) {
     <!-- Search & Status Filter Strip -->
     <div class="px-2 py-1.5 border-b border-[#2b2b2b] space-y-1.5 shrink-0">
       <div class="relative flex items-center">
-        <Search :size="12" class="absolute left-2 text-[#858585] pointer-events-none" />
+        <Search :size="14" class="absolute left-2.5 text-[#858585] pointer-events-none" />
         <input
           v-model="searchQuery"
           type="text"
-          class="ide-input w-full pl-6 pr-6 fs-xs"
+          class="ide-input w-full pl-8 pr-7 fs-xs"
           placeholder="筛选容器名 / 备注 / 镜像..."
         />
         <button
           v-if="searchQuery"
-          class="absolute right-1 text-[#858585] hover:text-white p-0.5"
+          class="absolute right-1.5 text-[#858585] hover:text-white p-0.5"
           @click="searchQuery = ''"
         >
-          <X :size="11" />
+          <X :size="12" />
         </button>
       </div>
 

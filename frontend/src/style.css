@@ -119,20 +119,22 @@ html, body, #app {
   background-color: rgba(0, 120, 212, 0.16) !important;
 }
 
-/* Compact IDE input */
-.ide-input {
-  background-color: #262626;
-  border: 1px solid #3c3c3c;
-  color: #cccccc;
-  font-size: var(--fs-sm);
-  height: calc(var(--fs-base) + 12px);
-  min-height: 28px;
-  padding: 0 8px;
-  border-radius: 3px;
-  outline: none;
-}
-.ide-input:focus {
-  border-color: #0078d4;
+/* Compact IDE input (inside @layer components so Tailwind pl-*/pr-* utilities take precedence) */
+@layer components {
+  .ide-input {
+    background-color: #262626;
+    border: 1px solid #3c3c3c;
+    color: #cccccc;
+    font-size: var(--fs-sm);
+    height: calc(var(--fs-base) + 12px);
+    min-height: 28px;
+    padding: 0 8px;
+    border-radius: 3px;
+    outline: none;
+  }
+  .ide-input:focus {
+    border-color: #0078d4;
+  }
 }
 
 /* Splitter handle */
@@ -284,7 +286,15 @@ html[data-theme="light"] .bg-\[\#04395e\] *,
 html[data-theme="light"] .bg-\[\#c93c37\],
 html[data-theme="light"] .bg-\[\#c93c37\] *,
 html[data-theme="light"] .bg-\[\#2a7b5f\],
-html[data-theme="light"] .bg-\[\#2a7b5f\] * {
+html[data-theme="light"] .bg-\[\#2a7b5f\] *,
+html[data-theme="light"] .bg-\[\#16a34a\],
+html[data-theme="light"] .bg-\[\#16a34a\] *,
+html[data-theme="light"] .bg-\[\#dc2626\],
+html[data-theme="light"] .bg-\[\#dc2626\] *,
+html[data-theme="light"] .bg-\[\#d97706\],
+html[data-theme="light"] .bg-\[\#d97706\] *,
+html[data-theme="light"] .bg-\[\#e11d48\],
+html[data-theme="light"] .bg-\[\#e11d48\] * {
   color: #ffffff !important;
 }
 

@@ -114,6 +114,16 @@ func (s *Service) resolveCredentials(spec ConnSpec) (string, string) {
 	return user, pass
 }
 
+// noDeadlineConn wraps ssh.Client.Dial's net.Conn because x/crypto/ssh channels do not support deadlines,
+// whereas go-redis/v9 calls SetReadDeadline/SetWriteDeadline on every command.
+type noDeadlineConn struct {
+	net.Conn
+}
+
+func (c *noDeadlineConn) SetDeadline(time.Time) error      { return nil }
+func (c *noDeadlineConn) SetReadDeadline(time.Time) error  { return nil }
+func (c *noDeadlineConn) SetWriteDeadline(time.Time) error { return nil }
+
 func (s *Service) newClient(spec ConnSpec, dbIdx int) (*redis.Client, string) {
 	addr := resolveAddr(spec)
 	user, pass := s.resolveCredentials(spec)
@@ -137,9 +147,12 @@ func (s *Service) newClient(spec ConnSpec, dbIdx int) (*redis.Client, string) {
 				if err2 != nil {
 					return nil, err
 				}
-				return cli.Dial(network, target)
+				conn, err = cli.Dial(network, target)
+				if err != nil {
+					return nil, err
+				}
 			}
-			return conn, nil
+			return &noDeadlineConn{Conn: conn}, nil
 		},
 		DialTimeout:  8 * time.Second,
 		ReadTimeout:  10 * time.Second,
