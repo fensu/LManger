@@ -1,0 +1,100 @@
+name: Build & Release LManger
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Portable (amd64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Run Go Unit Tests
+        run: go test -v ./...
+
+      - name: Install Wails CLI v2
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
+
+      - name: Build Windows Executable (Zero CGO)
+        shell: pwsh
+        run: |
+          wails build -clean -platform windows/amd64
+
+      - name: Package Windows Portable ZIP (绿色免安装版)
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } elseif ("${{ github.event.inputs.tag }}" -ne "") { "${{ github.event.inputs.tag }}" } else { "v1.0.0" }
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
+          $distDir = "release_dist"
+          $portableDir = "$distDir\LManger-$tag-windows-amd64-portable"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+
+          Copy-Item "build\bin\LManger.exe" "$portableDir\LManger.exe"
+          Copy-Item "LICENSE" "$portableDir\LICENSE"
+
+          @"
+          LManger $tag — Windows 绿色免安装版
+          ========================================
+
+          1. 直接双击 LManger.exe 即可运行，无需安装，无需在远程服务器部署任何 Agent。
+          2. 依赖系统内置的 Microsoft Edge WebView2（Windows 10/11 已自带）。
+          3. 本地数据（SQLite 数据库与 AES-256-GCM 主密钥）保存在：%AppData%\LManger\
+          4. 项目主页：https://github.com/fensu/LManger
+          5. 社区支持：https://linux.do
+          "@ | Out-File -FilePath "$portableDir\使用说明.txt" -Encoding utf8
+
+          $zipPath = "$distDir\LManger-$tag-windows-amd64-portable.zip"
+          Compress-Archive -Path "$portableDir\*" -DestinationPath $zipPath -Force
+
+          Copy-Item "build\bin\LManger.exe" "$distDir\LManger-$tag-windows-amd64.exe"
+          Get-ChildItem $distDir
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: LManger ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          body: |
+            ## LManger ${{ env.RELEASE_TAG }}
+
+            无 Agent、以项目为中心的多机 Docker 桌面运维客户端（Wails v2 + Go + Vue 3，纯 Go 无 CGO）。
+
+            ### 下载说明
+            - **`LManger-${{ env.RELEASE_TAG }}-windows-amd64-portable.zip`**：Windows 64 位**绿色免安装版**，解压即用（推荐）。
+            - **`LManger-${{ env.RELEASE_TAG }}-windows-amd64.exe`**：单文件可执行程序。
+
+            ---
+            感谢 [Linux.do](https://linux.do) 社区的支持与交流！
+          files: |
+            release_dist/LManger-*-windows-amd64-portable.zip
+            release_dist/LManger-*-windows-amd64.exe
