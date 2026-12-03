@@ -442,6 +442,10 @@ func (a *App) MakeRemoteDir(serverID int64, remotePath string) error {
 	return a.sftp.MakeRemoteDir(serverID, remotePath)
 }
 
+func (a *App) RenameRemotePath(serverID int64, oldPath string, newPath string) error {
+	return a.sftp.RenameRemotePath(serverID, oldPath, newPath)
+}
+
 func (a *App) DeleteRemotePath(serverID int64, remotePath string) error {
 	return a.sftp.DeleteRemotePath(serverID, remotePath)
 }

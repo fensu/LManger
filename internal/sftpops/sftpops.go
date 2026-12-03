@@ -123,6 +123,24 @@ func (s *Service) MakeRemoteDir(serverID int64, remotePath string) error {
 	return sc.MkdirAll(remotePath)
 }
 
+// RenameRemotePath renames or moves a remote file or directory via SFTP.
+func (s *Service) RenameRemotePath(serverID int64, oldPath string, newPath string) error {
+	oldClean := path.Clean(strings.TrimSpace(oldPath))
+	newClean := path.Clean(strings.TrimSpace(newPath))
+	if oldClean == "" || oldClean == "/" || newClean == "" || newClean == "/" {
+		return fmt.Errorf("无效的重命名路径")
+	}
+	if oldClean == newClean {
+		return nil
+	}
+	sc, err := s.pool.NewSFTP(serverID)
+	if err != nil {
+		return err
+	}
+	defer sc.Close()
+	return sc.Rename(oldClean, newClean)
+}
+
 // DeleteRemotePath removes a remote file or recursively removes a remote directory.
 func (s *Service) DeleteRemotePath(serverID int64, remotePath string) error {
 	p := path.Clean(strings.TrimSpace(remotePath))

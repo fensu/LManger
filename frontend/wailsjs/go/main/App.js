@@ -162,6 +162,10 @@ export function RemoveProjectContainer(arg1) {
   return window['go']['main']['App']['RemoveProjectContainer'](arg1);
 }
 
+export function RenameRemotePath(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RenameRemotePath'](arg1, arg2, arg3);
+}
+
 export function SaveContainerNote(arg1) {
   return window['go']['main']['App']['SaveContainerNote'](arg1);
 }

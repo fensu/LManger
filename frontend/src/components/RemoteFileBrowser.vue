@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Folder,
   File as FileIcon,
@@ -13,6 +13,9 @@ import {
   FileCode2,
   Download,
   Trash2,
+  Pencil,
+  Copy,
+  Check,
 } from 'lucide-vue-next'
 import { api } from '../api'
 import type { RemoteEntry } from '../types'
@@ -39,9 +42,18 @@ const entries = ref<RemoteEntry[]>([])
 const loading = ref(false)
 const errorMsg = ref('')
 
+// Right-click context menu state
+const ctxMenu = ref<{ x: number; y: number; entry: RemoteEntry } | null>(null)
+
+// Inline rename state
+const renamingPath = ref<string | null>(null)
+const renameDraft = ref('')
+
 async function loadDir(targetPath: string) {
   loading.value = true
   errorMsg.value = ''
+  ctxMenu.value = null
+  renamingPath.value = null
   try {
     const res = await api.listRemoteDir(props.serverId, targetPath)
     currentPath.value = res.dirPath
@@ -54,8 +66,17 @@ async function loadDir(targetPath: string) {
   }
 }
 
+function closeContextMenu() {
+  ctxMenu.value = null
+}
+
 onMounted(() => {
   loadDir(props.initialPath)
+  window.addEventListener('click', closeContextMenu)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('click', closeContextMenu)
 })
 
 watch(
@@ -88,6 +109,42 @@ function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+function openContextMenu(e: MouseEvent, entry: RemoteEntry) {
+  const menuW = 175
+  const menuH = 230
+  const x = Math.min(e.clientX, window.innerWidth - menuW - 8)
+  const y = Math.min(e.clientY, window.innerHeight - menuH - 8)
+  ctxMenu.value = { x, y, entry }
+}
+
+function startRename(entry: RemoteEntry) {
+  ctxMenu.value = null
+  renamingPath.value = entry.path
+  renameDraft.value = entry.name
+}
+
+async function submitRename(entry: RemoteEntry) {
+  const nextName = renameDraft.value.trim()
+  if (!nextName || nextName === entry.name) {
+    renamingPath.value = null
+    return
+  }
+  if (nextName.includes('/') || nextName.includes('\\')) {
+    emit('notify', '文件名不能包含路径分隔符 / 或 \\')
+    return
+  }
+  const parent = currentPath.value === '/' ? '' : currentPath.value
+  const newPath = `${parent}/${nextName}`
+  try {
+    await api.renameRemotePath(props.serverId, entry.path, newPath)
+    emit('notify', `已重命名: ${entry.name} → ${nextName}`)
+    renamingPath.value = null
+    await loadDir(currentPath.value)
+  } catch (err: any) {
+    emit('notify', `重命名失败: ${err}`)
+  }
 }
 
 async function handleMkdir() {
@@ -127,6 +184,7 @@ async function handlePickDir() {
 }
 
 async function handleDownload(entry: RemoteEntry) {
+  ctxMenu.value = null
   try {
     const saved = await api.downloadRemoteFile(props.serverId, entry.path)
     if (saved) {
@@ -137,7 +195,14 @@ async function handleDownload(entry: RemoteEntry) {
   }
 }
 
+function handleCopyPath(entry: RemoteEntry) {
+  ctxMenu.value = null
+  api.copyText(entry.path)
+  emit('notify', `已复制路径: ${entry.path}`)
+}
+
 function onRowClick(entry: RemoteEntry) {
+  if (renamingPath.value === entry.path) return
   if (entry.isDir) {
     loadDir(entry.path)
   }
@@ -186,9 +251,9 @@ function onRowClick(entry: RemoteEntry) {
       </div>
     </header>
 
-    <!-- Drop hint strip -->
+    <!-- Drop & right-click hint strip -->
     <div class="px-2.5 py-1 bg-[#141414] border-b border-[#252526] flex items-center justify-between fs-xs text-[#7a7a7a] shrink-0 select-none">
-      <span>远程 SFTP 实时目录（可将本地文件或文件夹直接拖入下方列表）</span>
+      <span>可拖入文件/文件夹上传 · 右键条目可重命名或删除</span>
       <span class="font-mono">{{ entries.length }} 项</span>
     </div>
 
@@ -210,15 +275,35 @@ function onRowClick(entry: RemoteEntry) {
           class="group px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-[#252526] transition-colors"
           :class="item.isDir ? 'cursor-pointer' : ''"
           @click="onRowClick(item)"
+          @contextmenu.prevent="openContextMenu($event, item)"
         >
           <div class="flex items-center gap-2 min-w-0 flex-1">
             <Folder v-if="item.isDir" :size="14" class="text-[#dcb67a] shrink-0" />
             <FileIcon v-else :size="13" class="text-[#9cdcfe] shrink-0" />
-            <div class="min-w-0 flex-1">
+
+            <!-- Inline Rename Input -->
+            <div v-if="renamingPath === item.path" class="flex items-center gap-1 flex-1" @click.stop>
+              <input
+                v-model="renameDraft"
+                type="text"
+                class="ide-input flex-1 font-mono fs-xs"
+                @keyup.enter="submitRename(item)"
+                @keyup.esc="renamingPath = null"
+              />
+              <button class="ide-icon-btn sm success" title="确认重命名" @click="submitRename(item)">
+                <Check :size="12" />
+              </button>
+              <button class="ide-icon-btn sm" title="取消" @click="renamingPath = null">
+                <X :size="12" />
+              </button>
+            </div>
+
+            <!-- Normal File/Dir Row -->
+            <div v-else class="min-w-0 flex-1">
               <div
                 class="truncate font-mono fs-sm"
                 :class="item.name.includes('.bak.') ? 'text-[#858585]' : 'text-[#e5e5e5]'"
-                :title="item.name"
+                :title="`${item.name} (右键可重命名/删除)`"
               >
                 {{ item.name }}
               </div>
@@ -229,7 +314,12 @@ function onRowClick(entry: RemoteEntry) {
             </div>
           </div>
 
-          <div class="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100" @click.stop>
+          <!-- Only safe non-destructive quick icons inline; delete/rename in right-click menu -->
+          <div
+            v-if="renamingPath !== item.path"
+            class="flex items-center gap-0.5 shrink-0 opacity-75 group-hover:opacity-100"
+            @click.stop
+          >
             <button
               v-if="!item.isDir && isEditable(item.name)"
               class="ide-icon-btn sm warn"
@@ -246,16 +336,65 @@ function onRowClick(entry: RemoteEntry) {
             >
               <Download :size="12" />
             </button>
-            <button
-              class="ide-icon-btn sm danger"
-              title="删除远程文件/目录"
-              @click="emit('delete-entry', item)"
-            >
-              <Trash2 :size="12" />
-            </button>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Native Desktop Right-Click Context Menu -->
+    <div
+      v-if="ctxMenu"
+      class="fixed z-50 w-[175px] bg-[#222227] border border-[#3a3a44] rounded-[5px] shadow-2xl py-1 fs-xs text-[#e5e5e5] select-none"
+      :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
+      @click.stop
+    >
+      <button
+        v-if="!ctxMenu.entry.isDir && isEditable(ctxMenu.entry.name)"
+        class="w-full px-3 py-1.5 hover:bg-[#2f71e3] hover:text-white flex items-center gap-2 text-left"
+        @click="emit('open-config', ctxMenu.entry.name, ctxMenu.entry.path); closeContextMenu()"
+      >
+        <FileCode2 :size="13" />
+        <span>在线编辑</span>
+      </button>
+      <button
+        v-if="!ctxMenu.entry.isDir"
+        class="w-full px-3 py-1.5 hover:bg-[#2f71e3] hover:text-white flex items-center gap-2 text-left"
+        @click="handleDownload(ctxMenu.entry)"
+      >
+        <Download :size="13" />
+        <span>下载到本地</span>
+      </button>
+      <button
+        class="w-full px-3 py-1.5 hover:bg-[#2f71e3] hover:text-white flex items-center gap-2 text-left"
+        @click="startRename(ctxMenu.entry)"
+      >
+        <Pencil :size="13" />
+        <span>重命名</span>
+      </button>
+      <button
+        class="w-full px-3 py-1.5 hover:bg-[#2f71e3] hover:text-white flex items-center gap-2 text-left"
+        @click="handleCopyPath(ctxMenu.entry)"
+      >
+        <Copy :size="13" />
+        <span>复制绝对路径</span>
+      </button>
+      <button
+        class="w-full px-3 py-1.5 hover:bg-[#2f71e3] hover:text-white flex items-center gap-2 text-left"
+        @click="emit('open-terminal-at', ctxMenu.entry.path); closeContextMenu()"
+      >
+        <Terminal :size="13" />
+        <span>SSH 进入此目录</span>
+      </button>
+
+      <div class="my-1 border-t border-[#34343e]" />
+
+      <button
+        class="w-full px-3 py-1.5 hover:bg-[#c93c37] hover:text-white text-[#f48771] flex items-center gap-2 text-left"
+        @click="emit('delete-entry', ctxMenu.entry); closeContextMenu()"
+      >
+        <Trash2 :size="13" />
+        <span>删除...</span>
+      </button>
     </div>
   </section>
 </template>

@@ -109,9 +109,10 @@ function requestConfirm(opts: {
   detail?: string
   confirmText?: string
   danger?: boolean
+  forceConfirm?: boolean
   onConfirm: () => void
 }) {
-  if (!confirmDangerousActions.value) {
+  if (!opts.forceConfirm && !confirmDangerousActions.value) {
     opts.onConfirm()
     return
   }
@@ -442,6 +443,7 @@ function onDeleteServer(srv: Server) {
     detail: `${srv.name} (${srv.username}@${srv.host}:${srv.port})`,
     confirmText: '确认删除',
     danger: true,
+    forceConfirm: true,
     onConfirm: async () => {
       try {
         await api.deleteServer(srv.id)
@@ -481,6 +483,7 @@ function onDeleteProject(p: Project) {
     detail: p.name,
     confirmText: '确认删除',
     danger: true,
+    forceConfirm: true,
     onConfirm: async () => {
       try {
         await api.deleteProject(p.id)
@@ -567,6 +570,7 @@ function removeProjectContainerItem(pcId: number, cname: string) {
     detail: cname,
     confirmText: '确认移除',
     danger: true,
+    forceConfirm: true,
     onConfirm: async () => {
       try {
         await api.removeProjectContainer(pcId)
@@ -771,32 +775,76 @@ async function openExternalTerminal() {
   }
 }
 
-// --- SFTP Upload (with overwrite confirmation) ---
+// --- SFTP Upload (with accurate target path preview & confirmation) ---
+function baseNameOf(p: string): string {
+  const parts = p.replace(/\\/g, '/').replace(/\/+$/, '').split('/')
+  return parts[parts.length - 1] || p
+}
+
+function isLikelyRemoteFile(remotePath: string): boolean {
+  const base = baseNameOf(remotePath)
+  return /\.(jar|war|yaml|yml|json|conf|cfg|ini|env|properties|xml|toml|sh|py|js|ts|txt|crt|key|pem)$/i.test(base)
+}
+
 function onUploadPaths(remoteDir: string, localPaths: string[], backup: boolean) {
   if (!selected.value || localPaths.length === 0) return
   const serverId = selected.value.serverId
   const containerName = selected.value.containerName
   const srv = servers.value.find((s) => s.id === serverId)
+  const hostPrefix = srv ? `${srv.host}:` : ''
+
+  const cleanRemote = remoteDir.replace(/\/+$/, '') || '/'
+  const remoteBase = baseNameOf(cleanRemote)
+  const firstLocalBase = baseNameOf(localPaths[0])
+
+  const remoteIsSingleFile = isLikelyRemoteFile(cleanRemote)
+  const sameNameDir = !remoteIsSingleFile && localPaths.length === 1 && firstLocalBase === remoteBase
+
+  let title = '确认上传到远程目录'
+  let message = ''
+  let effectiveTarget = cleanRemote
+
+  if (remoteIsSingleFile) {
+    title = '确认覆盖远程单文件'
+    effectiveTarget = cleanRemote
+    message = backup
+      ? `将覆盖远端文件「${remoteBase}」，上传前会自动复制备份为 ${remoteBase}.bak.日期时间。`
+      : `未开启自动备份，将直接覆盖远端文件「${remoteBase}」，请确认无误！`
+  } else if (sameNameDir) {
+    title = '确认同步覆盖同名目录'
+    effectiveTarget = cleanRemote
+    message = backup
+      ? `本地与远端目录同名（「${remoteBase}」），上传前将先备份旧目录为 ${remoteBase}.bak.日期时间，再写入新文件。`
+      : `未开启自动备份，将直接覆盖目录「${remoteBase}」内同名文件。`
+  } else {
+    title = '确认上传到远程目录'
+    effectiveTarget =
+      localPaths.length === 1
+        ? `${cleanRemote === '/' ? '' : cleanRemote}/${firstLocalBase}`
+        : `${cleanRemote === '/' ? '' : cleanRemote}/ (${localPaths.length} 项)`
+    message = backup
+      ? `将上传到「${remoteBase}」目录下；若该目录内已存在同名「${firstLocalBase}」，上传前会自动备份为 ${firstLocalBase}.bak.日期时间（不会影响同级其他文件）。`
+      : `将上传到「${remoteBase}」目录下，若存在同名「${firstLocalBase}」将直接覆盖（不会影响同级其他文件）。`
+  }
 
   requestConfirm({
-    title: '确认覆盖上传到远程服务器',
-    message: backup
-      ? '将异步上传并覆盖远程目标，上传前会自动将远端旧文件/目录备份为 .bak.日期时间。'
-      : '未开启自动备份，将直接覆盖远程目标文件/目录，请确认路径无误！',
-    detail: `本地: ${localPaths.join(', ')}\n远程: ${srv ? srv.host + ':' : ''}${remoteDir}`,
-    confirmText: '确认上传覆盖',
+    title,
+    message,
+    detail: `本地来源: ${localPaths.join(', ')}\n实际落盘: ${hostPrefix}${effectiveTarget}`,
+    confirmText: '确认上传',
     danger: !backup,
+    forceConfirm: true,
     onConfirm: async () => {
       panelOpen.value = true
       panelTab.value = 'transfers'
-      notify(`开始异步上传至 ${remoteDir}...`)
+      notify(`开始异步上传至 ${effectiveTarget}...`)
       try {
         const tid = await api.uploadLocalPaths(serverId, localPaths, remoteDir, backup)
         transferContainerMap.set(tid, containerName)
         const existing = transfers.value.find((t) => t.transferId === tid)
         if (existing) existing.containerName = containerName
         fileBrowserRefreshToken.value++
-        notify(`上传完成: ${remoteDir}`)
+        notify(`上传完成: ${effectiveTarget}`)
         if (autoRestartAfterUpload.value) {
           await executeControlContainer(serverId, containerName, 'restart')
         }
@@ -824,15 +872,26 @@ async function onCreateBookmark(title: string, remotePath: string) {
   }
 }
 
-async function onDeleteBookmark(bm: ConfigBookmark) {
-  try {
-    await api.deleteBookmark(bm.id)
-    if (selected.value?.projectContainerId) {
-      bookmarks.value = (await api.listBookmarks(selected.value.projectContainerId)) || []
-    }
-  } catch (err: any) {
-    notify(`删除书签失败: ${err}`)
-  }
+function onDeleteBookmark(bm: ConfigBookmark) {
+  requestConfirm({
+    title: '确认删除配置书签',
+    message: '仅删除本地收藏的快捷书签，不会删除远程服务器上的实际配置文件。',
+    detail: `${bm.title} (${bm.remotePath})`,
+    confirmText: '确认删除',
+    danger: true,
+    forceConfirm: true,
+    onConfirm: async () => {
+      try {
+        await api.deleteBookmark(bm.id)
+        if (selected.value?.projectContainerId) {
+          bookmarks.value = (await api.listBookmarks(selected.value.projectContainerId)) || []
+        }
+        notify(`已删除书签 ${bm.title}`)
+      } catch (err: any) {
+        notify(`删除书签失败: ${err}`)
+      }
+    },
+  })
 }
 
 function openRemoteFileBrowser(serverId: number, remotePath: string) {
@@ -843,14 +902,17 @@ function openRemoteFileBrowser(serverId: number, remotePath: string) {
 function onDeleteRemoteEntry(entry: RemoteEntry) {
   if (!fileBrowser.value) return
   const sid = fileBrowser.value.serverId
+  const srv = servers.value.find((s) => s.id === sid)
+  const eqCmd = entry.isDir ? `rm -rf '${entry.path}'` : `rm -f '${entry.path}'`
   requestConfirm({
-    title: entry.isDir ? '确认删除远程文件夹' : '确认删除远程文件',
+    title: entry.isDir ? '高危确认：递归删除远程文件夹' : '确认删除远程文件',
     message: entry.isDir
-      ? '将递归删除远程服务器上的该文件夹及其全部内容，此操作不可恢复！'
-      : '将永久删除远程服务器上的该文件，此操作不可恢复！',
-    detail: entry.path,
-    confirmText: '确认删除',
+      ? '将永久递归删除远程服务器上的该文件夹及其全部子文件（不可恢复），请仔细核对下方等效命令！'
+      : '将永久删除远程服务器上的该文件（不可恢复），请仔细核对下方等效命令！',
+    detail: `主机: ${srv ? `${srv.name} (${srv.host})` : sid}\n等效命令: ${eqCmd}`,
+    confirmText: entry.isDir ? '确认递归删除' : '确认删除文件',
     danger: true,
+    forceConfirm: true,
     onConfirm: async () => {
       try {
         await api.deleteRemotePath(sid, entry.path)

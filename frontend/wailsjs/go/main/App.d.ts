@@ -88,6 +88,8 @@ export function ReadRemoteFile(arg1:number,arg2:string):Promise<string>;
 
 export function RemoveProjectContainer(arg1:number):Promise<void>;
 
+export function RenameRemotePath(arg1:number,arg2:string,arg3:string):Promise<void>;
+
 export function SaveContainerNote(arg1:db.ContainerNote):Promise<void>;
 
 export function SaveMountMapping(arg1:db.MountSyncMapping):Promise<void>;

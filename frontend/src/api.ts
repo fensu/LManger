@@ -73,6 +73,7 @@ declare global {
 
           ListRemoteDir(serverId: number, remotePath: string): Promise<RemoteDirListing>
           MakeRemoteDir(serverId: number, remotePath: string): Promise<void>
+          RenameRemotePath(serverId: number, oldPath: string, newPath: string): Promise<void>
           DeleteRemotePath(serverId: number, remotePath: string): Promise<void>
           DownloadRemoteFile(serverId: number, remotePath: string): Promise<string>
           ReadRemoteFile(serverId: number, remotePath: string): Promise<string>
@@ -149,6 +150,8 @@ export const api = {
 
   listRemoteDir: (serverId: number, remotePath: string) => app().ListRemoteDir(serverId, remotePath),
   makeRemoteDir: (serverId: number, remotePath: string) => app().MakeRemoteDir(serverId, remotePath),
+  renameRemotePath: (serverId: number, oldPath: string, newPath: string) =>
+    app().RenameRemotePath(serverId, oldPath, newPath),
   deleteRemotePath: (serverId: number, remotePath: string) => app().DeleteRemotePath(serverId, remotePath),
   downloadRemoteFile: (serverId: number, remotePath: string) => app().DownloadRemoteFile(serverId, remotePath),
   readRemoteFile: (serverId: number, remotePath: string) => app().ReadRemoteFile(serverId, remotePath),
