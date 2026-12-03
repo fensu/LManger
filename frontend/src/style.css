@@ -339,3 +339,92 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb {
 html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.55);
 }
+
+/* LAN Sync, Modals, Cards & Secondary Buttons in Light Mode */
+html[data-theme="light"] .bg-\[\#0f1318\],
+html[data-theme="light"] .bg-\[\#18181d\] {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+}
+
+html[data-theme="light"] .bg-\[\#1a2433\],
+html[data-theme="light"] .bg-\[\#1e2a3a\],
+html[data-theme="light"] .bg-\[\#1f2937\] {
+  background-color: #dbeafe !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+html[data-theme="light"] .bg-\[\#1a2433\] *,
+html[data-theme="light"] .bg-\[\#1e2a3a\] *,
+html[data-theme="light"] .bg-\[\#1f2937\] * {
+  color: #1d4ed8 !important;
+}
+
+html[data-theme="light"] .bg-\[\#1d2e28\],
+html[data-theme="light"] .bg-\[\#13221d\] {
+  background-color: #d1fae5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+html[data-theme="light"] .bg-\[\#1d2e28\] *,
+html[data-theme="light"] .bg-\[\#13221d\] * {
+  color: #065f46 !important;
+}
+
+html[data-theme="light"] .bg-\[\#1f1f26\],
+html[data-theme="light"] .bg-\[\#222228\],
+html[data-theme="light"] .bg-\[\#222227\],
+html[data-theme="light"] .bg-\[\#24242d\] {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html[data-theme="light"] .bg-\[\#1f1f26\] *,
+html[data-theme="light"] .bg-\[\#222228\] *,
+html[data-theme="light"] .bg-\[\#24242d\] * {
+  color: #1e293b !important;
+}
+
+html[data-theme="light"] .text-\[\#c7f2e8\],
+html[data-theme="light"] .text-\[\#d4f5ee\] {
+  color: #065f46 !important;
+}
+html[data-theme="light"] .text-\[\#93c5fd\] {
+  color: #1d4ed8 !important;
+}
+html[data-theme="light"] .text-\[\#b0b0ba\],
+html[data-theme="light"] .text-\[\#8a8a96\],
+html[data-theme="light"] .text-\[\#888894\],
+html[data-theme="light"] .text-\[\#757582\],
+html[data-theme="light"] .text-\[\#7a7a85\] {
+  color: #475569 !important;
+}
+
+/* High-Contrast Role Badges (Dark & Light Mode) */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-weight: 600;
+  line-height: 1.45;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+.role-frontend { background: rgba(79, 193, 255, 0.16); color: #4fc1ff; border-color: rgba(79, 193, 255, 0.35); }
+.role-backend  { background: rgba(78, 201, 176, 0.16); color: #4ec9b0; border-color: rgba(78, 201, 176, 0.35); }
+.role-db       { background: rgba(220, 220, 170, 0.16); color: #e5d878; border-color: rgba(220, 220, 170, 0.35); }
+.role-cache    { background: rgba(244, 135, 113, 0.16); color: #f48771; border-color: rgba(244, 135, 113, 0.35); }
+.role-es       { background: rgba(197, 134, 192, 0.18); color: #d896d4; border-color: rgba(197, 134, 192, 0.38); }
+.role-mq       { background: rgba(206, 145, 120, 0.18); color: #e3a286; border-color: rgba(206, 145, 120, 0.38); }
+.role-other    { background: rgba(156, 220, 254, 0.14); color: #9cdcfe; border-color: rgba(156, 220, 254, 0.3); }
+
+html[data-theme="light"] .role-frontend { background: #dbeafe !important; color: #1d4ed8 !important; border-color: #93c5fd !important; }
+html[data-theme="light"] .role-backend  { background: #d1fae5 !important; color: #047857 !important; border-color: #6ee7b7 !important; }
+html[data-theme="light"] .role-db       { background: #fef3c7 !important; color: #b45309 !important; border-color: #fcd34d !important; }
+html[data-theme="light"] .role-cache    { background: #fee2e2 !important; color: #b91c1c !important; border-color: #fca5a5 !important; }
+html[data-theme="light"] .role-es       { background: #f3e8ff !important; color: #7e22ce !important; border-color: #d8b4fe !important; }
+html[data-theme="light"] .role-mq       { background: #ffedd5 !important; color: #c2410c !important; border-color: #fdba74 !important; }
+html[data-theme="light"] .role-other    { background: #f1f5f9 !important; color: #334155 !important; border-color: #cbd5e1 !important; }

@@ -29,12 +29,45 @@ function syncSize() {
   }
 }
 
+async function copySelection(): Promise<boolean> {
+  if (!term || !term.hasSelection()) return false
+  const text = term.getSelection()
+  if (!text) return false
+  try {
+    await api.copyText(text)
+  } catch {
+    await navigator.clipboard?.writeText(text)
+  }
+  term.clearSelection()
+  return true
+}
+
+async function pasteClipboard() {
+  try {
+    const text = await navigator.clipboard.readText()
+    if (text) {
+      api.terminalWrite(props.sessionId, text)
+    }
+  } catch {
+    // clipboard permission denied
+  }
+}
+
+function onRightClick() {
+  if (term?.hasSelection()) {
+    copySelection()
+  } else {
+    pasteClipboard()
+  }
+}
+
 onMounted(() => {
   if (!containerRef.value) return
   term = new Terminal({
     cursorBlink: true,
-    fontSize: props.fontSize || 13,
+    fontSize: props.fontSize || 15,
     lineHeight: 1.25,
+    rightClickSelectsWord: false,
     fontFamily: '"Cascadia Code", "JetBrains Mono", Consolas, monospace',
     theme: {
       background: '#141414',
@@ -56,6 +89,23 @@ onMounted(() => {
   term.loadAddon(fitAddon)
   term.open(containerRef.value)
   setTimeout(syncSize, 30)
+
+  // Support Ctrl+C copy when text is selected, Ctrl+Shift+C copy, and Ctrl+V / Ctrl+Shift+V paste
+  term.attachCustomKeyEventHandler((ev: KeyboardEvent) => {
+    if (ev.type !== 'keydown') return true
+    if (ev.ctrlKey && (ev.key === 'c' || ev.key === 'C')) {
+      if (term?.hasSelection() || ev.shiftKey) {
+        copySelection()
+        return false
+      }
+      return true // send normal SIGINT when nothing selected
+    }
+    if (ev.ctrlKey && (ev.key === 'v' || ev.key === 'V')) {
+      pasteClipboard()
+      return false
+    }
+    return true
+  })
 
   term.onData((data) => {
     api.terminalWrite(props.sessionId, data)
@@ -94,5 +144,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="containerRef" class="w-full h-full bg-[#141414] px-1.5 py-1 overflow-hidden select-text" />
+  <div
+    ref="containerRef"
+    class="w-full h-full bg-[#141414] px-1.5 py-1 overflow-hidden select-text"
+    title="选中文本后按 Ctrl+C 或右键复制；未选中时右键或 Ctrl+V 粘贴"
+    @contextmenu.prevent="onRightClick"
+  />
 </template>

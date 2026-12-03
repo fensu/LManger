@@ -312,11 +312,8 @@ function selectRole(role: string) {
           <!-- Role Tag Switcher (only if bound to project) -->
           <div v-if="selected.projectContainerId" class="relative shrink-0">
             <button
-              class="fs-xs font-medium px-1.5 py-0.5 rounded-[2px] cursor-pointer"
-              :style="{
-                color: getRoleMeta(selected.roleTag).color,
-                backgroundColor: getRoleMeta(selected.roleTag).bg,
-              }"
+              class="role-badge fs-xs cursor-pointer"
+              :class="`role-${selected.roleTag || 'other'}`"
               title="点击切换容器角色标签"
               @click="roleMenuOpen = !roleMenuOpen"
             >
@@ -324,18 +321,15 @@ function selectRole(role: string) {
             </button>
             <div
               v-if="roleMenuOpen"
-              class="absolute left-0 top-6 z-40 bg-[#252526] border border-[#3c3c3c] rounded-[3px] py-1 w-[170px] shadow-lg"
+              class="absolute left-0 top-7 z-40 bg-[#252526] border border-[#3c3c3c] rounded-[4px] py-1 w-[190px] shadow-lg"
             >
               <button
                 v-for="(meta, key) in ROLE_META"
                 :key="key"
-                class="w-full px-2.5 py-1.5 text-left fs-xs hover:bg-[#04395e] flex items-center gap-2"
+                class="w-full px-2.5 py-1.5 text-left fs-xs hover:bg-[#04395e] hover:text-white flex items-center gap-2"
                 @click="selectRole(key)"
               >
-                <span
-                  class="fs-xs font-medium px-1 rounded-[2px]"
-                  :style="{ color: meta.color, backgroundColor: meta.bg }"
-                >
+                <span class="role-badge fs-xs" :class="`role-${key}`">
                   {{ meta.short }}
                 </span>
                 <span class="text-[#cccccc] truncate">{{ meta.label }}</span>

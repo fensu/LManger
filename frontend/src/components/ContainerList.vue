@@ -438,11 +438,8 @@ function toggleGroup(key: string) {
                 :class="stateDotClass(getSummary(pc.serverId, pc.containerNameOrId)?.state)"
               />
               <span
-                class="text-[11px] font-medium px-1 rounded-[2px] leading-[16px] shrink-0"
-                :style="{
-                  color: getRoleMeta(pc.roleTag).color,
-                  backgroundColor: getRoleMeta(pc.roleTag).bg,
-                }"
+                class="role-badge fs-xs"
+                :class="`role-${pc.roleTag || 'other'}`"
               >
                 {{ getRoleMeta(pc.roleTag).short }}
               </span>
