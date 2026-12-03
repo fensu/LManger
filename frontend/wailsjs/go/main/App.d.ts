@@ -15,6 +15,8 @@ export function ApplyLanSyncDecisions(arg1:lansync.ApplyRequest):Promise<lansync
 
 export function BatchControlProjectContainers(arg1:number,arg2:string,arg3:string):Promise<Array<main.BatchActionResult>>;
 
+export function CheckForUpdate():Promise<main.UpdateInfo>;
+
 export function ConfigureLanSync(arg1:lansync.Config):Promise<lansync.Status>;
 
 export function ControlContainer(arg1:number,arg2:string,arg3:string):Promise<void>;
@@ -31,11 +33,15 @@ export function DeleteRemotePath(arg1:number,arg2:string):Promise<void>;
 
 export function DeleteServer(arg1:number):Promise<void>;
 
+export function DownloadAndApplyUpdate(arg1:string,arg2:string):Promise<void>;
+
 export function DownloadRemoteFile(arg1:number,arg2:string):Promise<string>;
 
 export function ExportConfig(arg1:string):Promise<string>;
 
 export function FetchLanSyncDiff(arg1:string,arg2:string):Promise<lansync.SyncDiffResult>;
+
+export function GetAppVersion():Promise<string>;
 
 export function GetConnectedServerCount():Promise<number>;
 

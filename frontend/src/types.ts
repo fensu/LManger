@@ -380,6 +380,29 @@ export interface RedisKeyDetail {
   zsetVal: RedisZSetEntry[]
 }
 
+// --- Auto Update ---
+
+export interface UpdateInfo {
+  currentVersion: string
+  latestVersion: string
+  hasUpdate: boolean
+  releaseName: string
+  releaseNotes: string
+  releaseUrl: string
+  publishedAt: string
+  assetName: string
+  assetUrl: string
+  assetSize: number
+}
+
+export interface UpdateProgress {
+  percent: number
+  downloaded: number
+  total: number
+  status: 'downloading' | 'applying' | 'done' | 'error'
+  error: string
+}
+
 export interface SelectedTarget {
   serverId: number
   containerName: string

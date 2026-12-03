@@ -17,6 +17,10 @@ import {
   Copy,
   Sun,
   Moon,
+  Info,
+  ExternalLink,
+  ArrowUpCircle,
+  CheckCircle2,
 } from 'lucide-vue-next'
 import { api } from '../api'
 import type {
@@ -24,6 +28,8 @@ import type {
   DiscoveredPeer,
   LanSyncStatus,
   SyncDiffResult,
+  UpdateInfo,
+  UpdateProgress,
 } from '../types'
 import LanSyncModal from './LanSyncModal.vue'
 
@@ -50,7 +56,7 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-type SectionId = 'appearance' | 'general' | 'lansync' | 'backup' | 'shortcuts'
+type SectionId = 'appearance' | 'general' | 'lansync' | 'backup' | 'shortcuts' | 'about'
 
 const activeSection = ref<SectionId>('appearance')
 const searchText = ref('')
@@ -61,7 +67,7 @@ const sections: { id: SectionId; label: string; desc: string; icon: any; keyword
     label: '外观与字体',
     desc: '配置界面字体、字号与显示偏好。',
     icon: Palette,
-    keywords: '外观 字体 字号 font size appearance 大小 主题',
+    keywords: '外观 字体 字号 font size appearance 大小 主题 浅色 深色',
   },
   {
     id: 'general',
@@ -90,6 +96,13 @@ const sections: { id: SectionId; label: string; desc: string; icon: any; keyword
     desc: '查看桌面端快捷操作与本地加密说明。',
     icon: Keyboard,
     keywords: '快捷键 安全 aes sqlite shortcuts',
+  },
+  {
+    id: 'about',
+    label: '关于与更新',
+    desc: '查看版本信息、在线检查 GitHub 新版本并一键自动更新。',
+    icon: Info,
+    keywords: '关于 版本 更新 自动更新 github linux.do about update version',
   },
 ]
 
@@ -219,12 +232,67 @@ function copyLanAddr(ip: string, port: number) {
   emit('notify', `已复制本机同步地址: ${addr}`)
 }
 
-onMounted(() => {
+// --- About & Auto Update State ---
+const appVersion = ref('v1.1.0')
+const checkingUpdate = ref(false)
+const updateInfo = ref<UpdateInfo | null>(null)
+const updateErr = ref('')
+const updating = ref(false)
+const updateProg = ref<UpdateProgress | null>(null)
+
+async function handleCheckUpdate() {
+  checkingUpdate.value = true
+  updateErr.value = ''
+  try {
+    updateInfo.value = await api.checkForUpdate()
+  } catch (err: any) {
+    updateErr.value = String(err)
+  } finally {
+    checkingUpdate.value = false
+  }
+}
+
+async function handleDownloadAndApply() {
+  if (!updateInfo.value?.assetUrl) {
+    if (updateInfo.value?.releaseUrl) {
+      api.openBrowserURL(updateInfo.value.releaseUrl)
+    }
+    return
+  }
+  updating.value = true
+  updateErr.value = ''
+  try {
+    await api.downloadAndApplyUpdate(updateInfo.value.assetUrl, updateInfo.value.assetName)
+  } catch (err: any) {
+    updateErr.value = String(err)
+    updating.value = false
+  }
+}
+
+function formatMB(bytes: number): string {
+  if (!bytes) return '0 MB'
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+onMounted(async () => {
+  try {
+    appVersion.value = await api.getAppVersion()
+  } catch {
+    // ignore
+  }
+  api.onEvent('update:progress', (p: UpdateProgress) => {
+    updateProg.value = p
+    if (p.status === 'error') {
+      updating.value = false
+      updateErr.value = p.error
+    }
+  })
   refreshLanStatusAndPeers()
   peerPollTimer = window.setInterval(refreshLanStatusAndPeers, 4000)
 })
 
 onBeforeUnmount(() => {
+  api.offEvent('update:progress')
   if (peerPollTimer) window.clearInterval(peerPollTimer)
 })
 
@@ -770,7 +838,7 @@ async function handleImport() {
         </template>
 
         <!-- SECTION: SHORTCUTS & SECURITY -->
-        <template v-else>
+        <template v-else-if="activeSection === 'shortcuts'">
           <div class="rounded-[10px] border border-[#24242a] bg-[#121215] divide-y divide-[#1f1f24]">
             <div class="px-4 py-3 flex items-center justify-between">
               <span class="fs-sm text-[#e5e5e5]">切换底部面板（日志 / 终端 / 传输）</span>
@@ -784,6 +852,124 @@ async function handleImport() {
               <div class="fs-sm font-medium text-white">本地数据安全</div>
               <div class="fs-xs text-[#80808a] mt-1 leading-relaxed">
                 所有 SSH 密码与私钥均采用本地独立主密钥 + AES-256-GCM 加密后存储于本地 SQLite 数据库；远程容器通信完全基于直连 SSH/SFTP，无任何第三方中转服务或 Agent。
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- SECTION: ABOUT & AUTO UPDATE -->
+        <template v-else>
+          <div class="rounded-[10px] border border-[#24242a] bg-[#121215] divide-y divide-[#1f1f24]">
+            <!-- Brand & Version -->
+            <div class="px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <span class="text-[20px] font-bold text-white tracking-tight">LManger</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[#2f71e3]/20 text-[#4fc1ff] font-mono fs-xs font-semibold">
+                    {{ appVersion }}
+                  </span>
+                </div>
+                <div class="fs-xs text-[#80808a] mt-1">
+                  无 Agent、以项目为中心的多机 Docker 桌面运维客户端 · Wails v2 + Go + Vue 3
+                </div>
+              </div>
+
+              <button
+                class="h-[34px] px-4 rounded-full bg-[#2f71e3] hover:bg-[#3f80f0] text-white fs-sm font-medium flex items-center gap-1.5 disabled:opacity-40 shrink-0"
+                :disabled="checkingUpdate || updating"
+                @click="handleCheckUpdate"
+              >
+                <RefreshCw :size="14" :class="{ 'animate-spin': checkingUpdate }" />
+                <span>{{ checkingUpdate ? '正在检查...' : '检查更新' }}</span>
+              </button>
+            </div>
+
+            <!-- Update Check Result -->
+            <div v-if="updateErr" class="px-5 py-3 fs-xs font-mono text-[#f48771]">
+              {{ updateErr }}
+            </div>
+
+            <div v-if="updateInfo" class="px-5 py-4 space-y-3">
+              <div v-if="!updateInfo.hasUpdate" class="flex items-center gap-2 text-[#4ec9b0] fs-sm font-medium">
+                <CheckCircle2 :size="16" />
+                <span>当前已是最新版本 ({{ updateInfo.currentVersion }})</span>
+              </div>
+
+              <template v-else>
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                  <div class="flex items-center gap-2">
+                    <ArrowUpCircle :size="17" class="text-[#4fc1ff]" />
+                    <span class="fs-base font-semibold text-white">
+                      发现新版本 {{ updateInfo.latestVersion }}
+                    </span>
+                    <span v-if="updateInfo.assetSize" class="fs-xs font-mono text-[#80808a]">
+                      ({{ formatMB(updateInfo.assetSize) }})
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button
+                      class="h-[32px] px-4 rounded-full bg-[#2a7b5f] hover:bg-[#339372] text-white fs-xs font-medium flex items-center gap-1.5 disabled:opacity-40"
+                      :disabled="updating"
+                      @click="handleDownloadAndApply"
+                    >
+                      <Download :size="13" />
+                      <span>{{ updating ? '更新中...' : '一键下载并自动更新' }}</span>
+                    </button>
+                    <button
+                      class="h-[32px] px-3 rounded-full bg-[#1f1f26] hover:bg-[#2a2a33] border border-[#34343f] fs-xs flex items-center gap-1"
+                      @click="api.openBrowserURL(updateInfo.releaseUrl)"
+                    >
+                      <ExternalLink :size="12" />
+                      <span>Releases</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Download Progress Bar -->
+                <div v-if="updating && updateProg" class="space-y-1">
+                  <div class="h-[6px] rounded-full bg-[#26262e] overflow-hidden">
+                    <div
+                      class="h-full bg-[#2f71e3] transition-all"
+                      :style="{ width: `${Math.min(100, updateProg.percent).toFixed(1)}%` }"
+                    />
+                  </div>
+                  <div class="flex items-center justify-between fs-xs font-mono text-[#80808a]">
+                    <span>
+                      {{ updateProg.status === 'applying' ? '下载完成，正在自动替换并重启 LManger...' : '正在下载新版本...' }}
+                    </span>
+                    <span>
+                      {{ formatMB(updateProg.downloaded) }} / {{ formatMB(updateProg.total) }} ({{ updateProg.percent.toFixed(0) }}%)
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Release Notes -->
+                <pre
+                  v-if="updateInfo.releaseNotes"
+                  class="m-0 p-3 rounded-[6px] bg-[#0c0c0e] border border-[#24242a] font-mono fs-xs text-[#cccccc] whitespace-pre-wrap max-h-[220px] overflow-y-auto"
+                >{{ updateInfo.releaseNotes }}</pre>
+              </template>
+            </div>
+
+            <!-- Open Source & Community Links -->
+            <div class="px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
+              <span class="fs-xs text-[#80808a]">MIT 开源协议 · 感谢社区支持与反馈</span>
+              <div class="flex items-center gap-2">
+                <button
+                  class="h-[30px] px-3 rounded-full bg-[#1f1f26] hover:bg-[#2a2a33] border border-[#34343f] fs-xs flex items-center gap-1.5"
+                  @click="api.openBrowserURL('https://github.com/fensu/LManger')"
+                >
+                  <ExternalLink :size="12" />
+                  <span>GitHub 仓库</span>
+                </button>
+                <button
+                  class="h-[30px] px-3 rounded-full bg-[#1a2433] hover:bg-[#233349] border border-[#2c425f] text-[#93c5fd] fs-xs flex items-center gap-1.5"
+                  @click="api.openBrowserURL('https://linux.do')"
+                >
+                  <ExternalLink :size="12" />
+                  <span>Linux.do 社区</span>
+                </button>
               </div>
             </div>
           </div>

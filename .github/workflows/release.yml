@@ -49,7 +49,9 @@ jobs:
 
       - name: Build Windows Executable (Zero CGO)
         shell: pwsh
-        run: wails build -clean -s -platform windows/amd64
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } elseif ("${{ github.event.inputs.tag }}" -ne "") { "${{ github.event.inputs.tag }}" } else { "v1.1.0" }
+          wails build -clean -s -platform windows/amd64 -ldflags "-X main.AppVersion=$tag"
 
       - name: Package Windows Portable ZIP
         shell: pwsh
@@ -117,7 +119,11 @@ jobs:
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
 
       - name: Build macOS Universal App
-        run: wails build -clean -s -platform darwin/universal
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}"
+          [ -z "$TAG" ] && TAG="v1.1.0"
+          wails build -clean -s -platform darwin/universal -ldflags "-X main.AppVersion=$TAG"
 
       - name: Package macOS Universal ZIP
         shell: bash
@@ -171,7 +177,11 @@ jobs:
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
 
       - name: Build Linux Binary
-        run: wails build -clean -s -platform linux/amd64
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}"
+          [ -z "$TAG" ] && TAG="v1.1.0"
+          wails build -clean -s -platform linux/amd64 -ldflags "-X main.AppVersion=$TAG"
 
       - name: Package Linux Tarball
         shell: bash

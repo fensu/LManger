@@ -24,6 +24,7 @@ import type {
   ServerInput,
   ServerMetrics,
   SyncDiffResult,
+  UpdateInfo,
 } from './types'
 import {
   ClipboardSetText,
@@ -120,6 +121,10 @@ declare global {
           RedisZSetAddMember(spec: RedisConnSpec, dbIdx: number, key: string, member: string, score: number): Promise<void>
           RedisZSetRemMember(spec: RedisConnSpec, dbIdx: number, key: string, member: string): Promise<void>
           RedisExecCommand(spec: RedisConnSpec, dbIdx: number, cmdLine: string): Promise<string>
+
+          GetAppVersion(): Promise<string>
+          CheckForUpdate(): Promise<UpdateInfo>
+          DownloadAndApplyUpdate(assetUrl: string, assetName: string): Promise<void>
         }
       }
     }
@@ -242,6 +247,11 @@ export const api = {
     app().RedisZSetRemMember(spec, dbIdx, key, member),
   redisExecCommand: (spec: RedisConnSpec, dbIdx: number, cmdLine: string) =>
     app().RedisExecCommand(spec, dbIdx, cmdLine),
+
+  getAppVersion: () => app().GetAppVersion(),
+  checkForUpdate: () => app().CheckForUpdate(),
+  downloadAndApplyUpdate: (assetUrl: string, assetName: string) =>
+    app().DownloadAndApplyUpdate(assetUrl, assetName),
 
   copyText: (text: string) => ClipboardSetText(text),
   onEvent: EventsOn,

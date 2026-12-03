@@ -14,6 +14,10 @@ export function BatchControlProjectContainers(arg1, arg2, arg3) {
   return window['go']['main']['App']['BatchControlProjectContainers'](arg1, arg2, arg3);
 }
 
+export function CheckForUpdate() {
+  return window['go']['main']['App']['CheckForUpdate']();
+}
+
 export function ConfigureLanSync(arg1) {
   return window['go']['main']['App']['ConfigureLanSync'](arg1);
 }
@@ -46,6 +50,10 @@ export function DeleteServer(arg1) {
   return window['go']['main']['App']['DeleteServer'](arg1);
 }
 
+export function DownloadAndApplyUpdate(arg1, arg2) {
+  return window['go']['main']['App']['DownloadAndApplyUpdate'](arg1, arg2);
+}
+
 export function DownloadRemoteFile(arg1, arg2) {
   return window['go']['main']['App']['DownloadRemoteFile'](arg1, arg2);
 }
@@ -56,6 +64,10 @@ export function ExportConfig(arg1) {
 
 export function FetchLanSyncDiff(arg1, arg2) {
   return window['go']['main']['App']['FetchLanSyncDiff'](arg1, arg2);
+}
+
+export function GetAppVersion() {
+  return window['go']['main']['App']['GetAppVersion']();
 }
 
 export function GetConnectedServerCount() {
