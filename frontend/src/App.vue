@@ -9,6 +9,7 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import ContainerWorkspace from './components/ContainerWorkspace.vue'
 import HostRadarPane from './components/HostRadarPane.vue'
 import ConfigEditorPane from './components/ConfigEditorPane.vue'
+import RemoteFileBrowser from './components/RemoteFileBrowser.vue'
 import BottomPanel from './components/BottomPanel.vue'
 import StatusBar from './components/StatusBar.vue'
 import Modals from './components/Modals.vue'
@@ -25,6 +26,7 @@ import type {
   MountSyncMapping,
   Project,
   ProjectContainer,
+  RemoteEntry,
   SelectedTarget,
   Server,
   ServerInput,
@@ -155,9 +157,11 @@ const loadingDetail = ref(false)
 const actionBusy = ref(false)
 const bookmarks = ref<ConfigBookmark[]>([])
 
-// --- Editor ---
+// --- Editor & Remote File Browser ---
 const editorFile = ref<EditorFileState | null>(null)
 const savingEditor = ref(false)
+const fileBrowser = ref<{ serverId: number; initialPath: string } | null>(null)
+const fileBrowserRefreshToken = ref(0)
 
 // --- Bottom Panel State ---
 const logTabs = ref<LogTabItem[]>([])
@@ -791,6 +795,7 @@ function onUploadPaths(remoteDir: string, localPaths: string[], backup: boolean)
         transferContainerMap.set(tid, containerName)
         const existing = transfers.value.find((t) => t.transferId === tid)
         if (existing) existing.containerName = containerName
+        fileBrowserRefreshToken.value++
         notify(`上传完成: ${remoteDir}`)
         if (autoRestartAfterUpload.value) {
           await executeControlContainer(serverId, containerName, 'restart')
@@ -830,14 +835,45 @@ async function onDeleteBookmark(bm: ConfigBookmark) {
   }
 }
 
+function openRemoteFileBrowser(serverId: number, remotePath: string) {
+  editorFile.value = null
+  fileBrowser.value = { serverId, initialPath: remotePath }
+}
+
+function onDeleteRemoteEntry(entry: RemoteEntry) {
+  if (!fileBrowser.value) return
+  const sid = fileBrowser.value.serverId
+  requestConfirm({
+    title: entry.isDir ? '确认删除远程文件夹' : '确认删除远程文件',
+    message: entry.isDir
+      ? '将递归删除远程服务器上的该文件夹及其全部内容，此操作不可恢复！'
+      : '将永久删除远程服务器上的该文件，此操作不可恢复！',
+    detail: entry.path,
+    confirmText: '确认删除',
+    danger: true,
+    onConfirm: async () => {
+      try {
+        await api.deleteRemotePath(sid, entry.path)
+        fileBrowserRefreshToken.value++
+        notify(`已删除 ${entry.name}`)
+      } catch (err: any) {
+        notify(`删除失败: ${err}`)
+      }
+    },
+  })
+}
+
 async function openConfigEditor(title: string, remotePath: string) {
-  if (!selected.value) return
+  const sid = selected.value?.serverId || fileBrowser.value?.serverId
+  const cname = selected.value?.containerName || ''
+  if (!sid) return
   notify(`正在读取 ${remotePath}...`)
   try {
-    const content = await api.readRemoteFile(selected.value.serverId, remotePath)
+    const content = await api.readRemoteFile(sid, remotePath)
+    fileBrowser.value = null
     editorFile.value = {
-      serverId: selected.value.serverId,
-      containerName: selected.value.containerName,
+      serverId: sid,
+      containerName: cname,
       title,
       remotePath,
       content,
@@ -1103,6 +1139,7 @@ onBeforeUnmount(() => {
               @open-logs="selected && openLogStream(selected.serverId, selected.containerName)"
               @open-terminal="selected && openTerminal(selected.serverId, selected.containerName)"
               @open-host-path-terminal="(p) => selected && openHostPathTerminal(selected.serverId, p)"
+              @browse-remote-dir="(p) => selected && openRemoteFileBrowser(selected.serverId, p)"
               @open-external-terminal="openExternalTerminal"
               @open-radar="selected && onOpenRadar(selected.serverId)"
               @unbind="onUnbindSelected"
@@ -1129,6 +1166,25 @@ onBeforeUnmount(() => {
                   @reload="reloadConfigEditor"
                   @close="editorFile = null"
                   @restart-container="editorFile && controlContainer(editorFile.serverId, editorFile.containerName, 'restart')"
+                />
+              </div>
+            </template>
+
+            <!-- Split Remote SFTP File Browser Pane -->
+            <template v-else-if="fileBrowser">
+              <div class="splitter-v" @mousedown="startEditorResize" />
+              <div :style="{ width: editorWidth + 'px' }" class="h-full shrink-0 overflow-hidden">
+                <RemoteFileBrowser
+                  :server-id="fileBrowser.serverId"
+                  :initial-path="fileBrowser.initialPath"
+                  :refresh-token="fileBrowserRefreshToken"
+                  :default-backup="defaultBackup"
+                  @close="fileBrowser = null"
+                  @open-config="openConfigEditor"
+                  @upload-paths="onUploadPaths"
+                  @open-terminal-at="(p) => fileBrowser && openHostPathTerminal(fileBrowser.serverId, p)"
+                  @delete-entry="onDeleteRemoteEntry"
+                  @notify="notify"
                 />
               </div>
             </template>

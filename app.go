@@ -434,6 +434,33 @@ func (a *App) StopLogStream(streamID string) {
 
 // --- SFTP & File Operations ---
 
+func (a *App) ListRemoteDir(serverID int64, remotePath string) (*sftpops.RemoteDirListing, error) {
+	return a.sftp.ListRemoteDir(serverID, remotePath)
+}
+
+func (a *App) MakeRemoteDir(serverID int64, remotePath string) error {
+	return a.sftp.MakeRemoteDir(serverID, remotePath)
+}
+
+func (a *App) DeleteRemotePath(serverID int64, remotePath string) error {
+	return a.sftp.DeleteRemotePath(serverID, remotePath)
+}
+
+func (a *App) DownloadRemoteFile(serverID int64, remotePath string) (string, error) {
+	baseName := filepath.Base(remotePath)
+	savePath, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "下载远程文件到本地",
+		DefaultFilename: baseName,
+	})
+	if err != nil || savePath == "" {
+		return "", err
+	}
+	if err := a.sftp.DownloadRemoteFile(serverID, remotePath, savePath); err != nil {
+		return "", err
+	}
+	return savePath, nil
+}
+
 func (a *App) ReadRemoteFile(serverID int64, remotePath string) (string, error) {
 	return a.sftp.ReadRemoteFile(serverID, remotePath)
 }

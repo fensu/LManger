@@ -5,6 +5,7 @@ import {lansync} from '../models';
 import {main} from '../models';
 import {docker} from '../models';
 import {monitor} from '../models';
+import {sftpops} from '../models';
 import {sshpool} from '../models';
 
 export function AddProjectContainer(arg1:db.ProjectContainer):Promise<number>;
@@ -25,7 +26,11 @@ export function DeleteMountMapping(arg1:number,arg2:string,arg3:string):Promise<
 
 export function DeleteProject(arg1:number):Promise<void>;
 
+export function DeleteRemotePath(arg1:number,arg2:string):Promise<void>;
+
 export function DeleteServer(arg1:number):Promise<void>;
+
+export function DownloadRemoteFile(arg1:number,arg2:string):Promise<string>;
 
 export function ExportConfig(arg1:string):Promise<string>;
 
@@ -55,11 +60,15 @@ export function ListProjectContainers(arg1:number):Promise<Array<db.ProjectConta
 
 export function ListProjects():Promise<Array<db.Project>>;
 
+export function ListRemoteDir(arg1:number,arg2:string):Promise<sftpops.RemoteDirListing>;
+
 export function ListServerContainers(arg1:number):Promise<Array<docker.ContainerSummary>>;
 
 export function ListServerContainersCached(arg1:number,arg2:boolean):Promise<Array<docker.ContainerSummary>>;
 
 export function ListServers():Promise<Array<db.Server>>;
+
+export function MakeRemoteDir(arg1:number,arg2:string):Promise<void>;
 
 export function OpenBrowserURL(arg1:string):Promise<void>;
 

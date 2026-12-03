@@ -93,6 +93,20 @@ export interface MountSyncMapping {
   autoBackup: boolean
 }
 
+export interface RemoteEntry {
+  name: string
+  path: string
+  isDir: boolean
+  size: number
+  mode: string
+  modTime: string
+}
+
+export interface RemoteDirListing {
+  dirPath: string
+  entries: RemoteEntry[]
+}
+
 export interface PortMapping {
   hostIp: string
   hostPort: string

@@ -15,6 +15,7 @@ import type {
   MountSyncMapping,
   Project,
   ProjectContainer,
+  RemoteDirListing,
   Server,
   ServerInput,
   ServerMetrics,
@@ -70,6 +71,10 @@ declare global {
           StartLogStream(serverId: number, containerNameOrId: string, tail: number): Promise<string>
           StopLogStream(streamId: string): Promise<void>
 
+          ListRemoteDir(serverId: number, remotePath: string): Promise<RemoteDirListing>
+          MakeRemoteDir(serverId: number, remotePath: string): Promise<void>
+          DeleteRemotePath(serverId: number, remotePath: string): Promise<void>
+          DownloadRemoteFile(serverId: number, remotePath: string): Promise<string>
           ReadRemoteFile(serverId: number, remotePath: string): Promise<string>
           WriteRemoteFile(serverId: number, remotePath: string, content: string): Promise<void>
           UploadLocalPaths(serverId: number, localPaths: string[], remoteDir: string, backup: boolean): Promise<string>
@@ -142,6 +147,10 @@ export const api = {
     app().StartLogStream(serverId, target, tail),
   stopLogStream: (streamId: string) => app().StopLogStream(streamId),
 
+  listRemoteDir: (serverId: number, remotePath: string) => app().ListRemoteDir(serverId, remotePath),
+  makeRemoteDir: (serverId: number, remotePath: string) => app().MakeRemoteDir(serverId, remotePath),
+  deleteRemotePath: (serverId: number, remotePath: string) => app().DeleteRemotePath(serverId, remotePath),
+  downloadRemoteFile: (serverId: number, remotePath: string) => app().DownloadRemoteFile(serverId, remotePath),
   readRemoteFile: (serverId: number, remotePath: string) => app().ReadRemoteFile(serverId, remotePath),
   writeRemoteFile: (serverId: number, remotePath: string, content: string) =>
     app().WriteRemoteFile(serverId, remotePath, content),

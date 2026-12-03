@@ -38,8 +38,16 @@ export function DeleteProject(arg1) {
   return window['go']['main']['App']['DeleteProject'](arg1);
 }
 
+export function DeleteRemotePath(arg1, arg2) {
+  return window['go']['main']['App']['DeleteRemotePath'](arg1, arg2);
+}
+
 export function DeleteServer(arg1) {
   return window['go']['main']['App']['DeleteServer'](arg1);
+}
+
+export function DownloadRemoteFile(arg1, arg2) {
+  return window['go']['main']['App']['DownloadRemoteFile'](arg1, arg2);
 }
 
 export function ExportConfig(arg1) {
@@ -98,6 +106,10 @@ export function ListProjects() {
   return window['go']['main']['App']['ListProjects']();
 }
 
+export function ListRemoteDir(arg1, arg2) {
+  return window['go']['main']['App']['ListRemoteDir'](arg1, arg2);
+}
+
 export function ListServerContainers(arg1) {
   return window['go']['main']['App']['ListServerContainers'](arg1);
 }
@@ -108,6 +120,10 @@ export function ListServerContainersCached(arg1, arg2) {
 
 export function ListServers() {
   return window['go']['main']['App']['ListServers']();
+}
+
+export function MakeRemoteDir(arg1, arg2) {
+  return window['go']['main']['App']['MakeRemoteDir'](arg1, arg2);
 }
 
 export function OpenBrowserURL(arg1) {

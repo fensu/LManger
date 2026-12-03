@@ -7,6 +7,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -36,7 +38,23 @@ type TransferProgress struct {
 	BackedUp   bool    `json:"backedUp"`
 }
 
-// Service provides SFTP file read, write, and concurrent directory/file upload.
+// RemoteEntry represents a file or directory on a remote server via SFTP.
+type RemoteEntry struct {
+	Name    string `json:"name"`
+	Path    string `json:"path"`
+	IsDir   bool   `json:"isDir"`
+	Size    int64  `json:"size"`
+	Mode    string `json:"mode"`
+	ModTime string `json:"modTime"`
+}
+
+// RemoteDirListing contains the resolved directory path and its sorted entries.
+type RemoteDirListing struct {
+	DirPath string        `json:"dirPath"`
+	Entries []RemoteEntry `json:"entries"`
+}
+
+// Service provides SFTP file read, write, browse, and concurrent directory/file upload.
 type Service struct {
 	pool *sshpool.Pool
 }
@@ -44,6 +62,123 @@ type Service struct {
 // NewService creates an SFTP operations service.
 func NewService(pool *sshpool.Pool) *Service {
 	return &Service{pool: pool}
+}
+
+// ListRemoteDir lists files in remotePath (if remotePath is a file, lists its parent directory).
+func (s *Service) ListRemoteDir(serverID int64, remotePath string) (*RemoteDirListing, error) {
+	sc, err := s.pool.NewSFTP(serverID)
+	if err != nil {
+		return nil, err
+	}
+	defer sc.Close()
+
+	target := strings.TrimSpace(remotePath)
+	if target == "" {
+		target = "/"
+	}
+	info, err := sc.Stat(target)
+	if err != nil {
+		return nil, fmt.Errorf("访问远程路径失败 (%s): %w", target, err)
+	}
+	if !info.IsDir() {
+		target = path.Dir(target)
+	}
+
+	fis, err := sc.ReadDir(target)
+	if err != nil {
+		return nil, fmt.Errorf("读取目录失败 (%s): %w", target, err)
+	}
+
+	entries := make([]RemoteEntry, 0, len(fis))
+	for _, fi := range fis {
+		entries = append(entries, RemoteEntry{
+			Name:    fi.Name(),
+			Path:    path.Join(target, fi.Name()),
+			IsDir:   fi.IsDir(),
+			Size:    fi.Size(),
+			Mode:    fi.Mode().String(),
+			ModTime: fi.ModTime().Format("2006-01-02 15:04:05"),
+		})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].IsDir != entries[j].IsDir {
+			return entries[i].IsDir
+		}
+		return strings.ToLower(entries[i].Name) < strings.ToLower(entries[j].Name)
+	})
+
+	return &RemoteDirListing{
+		DirPath: target,
+		Entries: entries,
+	}, nil
+}
+
+// MakeRemoteDir creates a directory on the remote server.
+func (s *Service) MakeRemoteDir(serverID int64, remotePath string) error {
+	sc, err := s.pool.NewSFTP(serverID)
+	if err != nil {
+		return err
+	}
+	defer sc.Close()
+	return sc.MkdirAll(remotePath)
+}
+
+// DeleteRemotePath removes a remote file or recursively removes a remote directory.
+func (s *Service) DeleteRemotePath(serverID int64, remotePath string) error {
+	p := path.Clean(strings.TrimSpace(remotePath))
+	if p == "" || p == "/" || p == "." {
+		return fmt.Errorf("禁止删除根目录")
+	}
+	sc, err := s.pool.NewSFTP(serverID)
+	if err != nil {
+		return err
+	}
+	defer sc.Close()
+	return removeRemoteRecursive(sc, p)
+}
+
+func removeRemoteRecursive(sc *sftp.Client, target string) error {
+	info, err := sc.Lstat(target)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return sc.Remove(target)
+	}
+	entries, err := sc.ReadDir(target)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if err := removeRemoteRecursive(sc, path.Join(target, e.Name())); err != nil {
+			return err
+		}
+	}
+	return sc.RemoveDirectory(target)
+}
+
+// DownloadRemoteFile downloads a single remote file to localPath.
+func (s *Service) DownloadRemoteFile(serverID int64, remotePath string, localPath string) error {
+	sc, err := s.pool.NewSFTP(serverID)
+	if err != nil {
+		return err
+	}
+	defer sc.Close()
+
+	src, err := sc.Open(remotePath)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+
+	dst, err := os.Create(localPath)
+	if err != nil {
+		return err
+	}
+	defer dst.Close()
+
+	_, err = io.Copy(dst, src)
+	return err
 }
 
 // ReadRemoteFile reads a UTF-8 text file from the remote server.

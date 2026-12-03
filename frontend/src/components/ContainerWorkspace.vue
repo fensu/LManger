@@ -33,6 +33,7 @@ import {
   Link2,
   Zap,
   Gauge,
+  FolderOpen,
 } from 'lucide-vue-next'
 import type {
   ConfigBookmark,
@@ -69,6 +70,7 @@ const emit = defineEmits<{
   (e: 'open-logs'): void
   (e: 'open-terminal'): void
   (e: 'open-host-path-terminal', remotePath: string): void
+  (e: 'browse-remote-dir', remotePath: string): void
   (e: 'open-external-terminal'): void
   (e: 'open-radar'): void
   (e: 'unbind'): void
@@ -635,6 +637,13 @@ function selectRole(role: string) {
 
                   <!-- Micro Icon Actions -->
                   <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      class="ide-icon-btn sm accent"
+                      title="浏览远程实时文件列表 (SFTP 目录树，支持拖拽上传/下载/删除)"
+                      @click="emit('browse-remote-dir', m.source)"
+                    >
+                      <FolderOpen :size="13" />
+                    </button>
                     <button
                       v-if="getMapping(m.source)"
                       class="ide-icon-btn sm success"
