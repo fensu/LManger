@@ -19,6 +19,9 @@ import {
 } from 'lucide-vue-next'
 import type { LogTabItem, TerminalTabItem, TransferProgress } from '../types'
 import TerminalInstance from './TerminalInstance.vue'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   activeTab: 'logs' | 'terminal' | 'transfers'
@@ -97,31 +100,31 @@ const activeTransferCount = computed(
       <!-- Left Main Tabs -->
       <div class="flex items-center gap-4 h-full">
         <button
-          class="relative h-full text-[11px] uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+          class="relative h-full fs-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors"
           :class="activeTab === 'logs' ? 'text-white' : 'text-[#858585] hover:text-[#cccccc]'"
           @click="emit('update:activeTab', 'logs')"
         >
-          <span>日志</span>
+          <span>{{ t('panel.logs') }}</span>
           <span v-if="logTabs.length" class="text-[10px] font-mono text-[#7a7a7a]">({{ logTabs.length }})</span>
           <span v-if="activeTab === 'logs'" class="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#0078d4]" />
         </button>
 
         <button
-          class="relative h-full text-[11px] uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+          class="relative h-full fs-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors"
           :class="activeTab === 'terminal' ? 'text-white' : 'text-[#858585] hover:text-[#cccccc]'"
           @click="emit('update:activeTab', 'terminal')"
         >
-          <span>终端</span>
+          <span>{{ t('panel.terminal') }}</span>
           <span v-if="terminalTabs.length" class="text-[10px] font-mono text-[#7a7a7a]">({{ terminalTabs.length }})</span>
           <span v-if="activeTab === 'terminal'" class="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#0078d4]" />
         </button>
 
         <button
-          class="relative h-full text-[11px] uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+          class="relative h-full fs-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors"
           :class="activeTab === 'transfers' ? 'text-white' : 'text-[#858585] hover:text-[#cccccc]'"
           @click="emit('update:activeTab', 'transfers')"
         >
-          <span>传输</span>
+          <span>{{ t('panel.transfers') }}</span>
           <span
             v-if="activeTransferCount > 0"
             class="px-1 rounded-full bg-[#0078d4] text-white text-[9px] font-mono"

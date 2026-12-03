@@ -23,6 +23,7 @@ import {
   CheckCircle2,
 } from 'lucide-vue-next'
 import { api } from '../api'
+import { LOCALE_OPTIONS, useI18n, type Locale } from '../i18n'
 import type {
   ApplySyncRequest,
   DiscoveredPeer,
@@ -56,66 +57,68 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+const { locale, setLocale, t } = useI18n()
+
 type SectionId = 'appearance' | 'general' | 'lansync' | 'backup' | 'shortcuts' | 'about'
 
 const activeSection = ref<SectionId>('appearance')
 const searchText = ref('')
 
-const sections: { id: SectionId; label: string; desc: string; icon: any; keywords: string }[] = [
+const sections = computed<{ id: SectionId; label: string; desc: string; icon: any; keywords: string }[]>(() => [
   {
     id: 'appearance',
-    label: '外观与字体',
-    desc: '配置界面字体、字号与显示偏好。',
+    label: t('settings.sec.appearance'),
+    desc: t('settings.sec.appearanceDesc'),
     icon: Palette,
-    keywords: '外观 字体 字号 font size appearance 大小 主题 浅色 深色',
+    keywords: '外观 字体 字号 语言 font size language appearance theme 大小 主题 浅色 深色',
   },
   {
     id: 'general',
-    label: '常规与运维',
-    desc: '控制容器安全确认、拖拽上传备份与日志行为。',
+    label: t('settings.sec.general'),
+    desc: t('settings.sec.generalDesc'),
     icon: Sliders,
-    keywords: '常规 运维 确认 备份 重启 日志 tail backup confirm',
+    keywords: '常规 运维 确认 备份 重启 日志 tail backup confirm general',
   },
   {
     id: 'lansync',
-    label: '局域网协作同步',
-    desc: '与局域网同事安全同步容器备注与项目分组（零密码泄露，支持 Git 式逐条确认合并）。',
+    label: t('settings.sec.lansync'),
+    desc: t('settings.sec.lansyncDesc'),
     icon: Users,
     keywords: '局域网 同步 团队 协作 备注 git diff merge lan sync',
   },
   {
     id: 'backup',
-    label: '配置导入与导出',
-    desc: '将项目、容器绑定、书签及 SSH 密码加密打包为单个 JSON 文件。',
+    label: t('settings.sec.backup'),
+    desc: t('settings.sec.backupDesc'),
     icon: ShieldCheck,
     keywords: '导入 导出 备份 加密 json ssh 密码 迁移 export import',
   },
   {
     id: 'shortcuts',
-    label: '快捷键与安全',
-    desc: '查看桌面端快捷操作与本地加密说明。',
+    label: t('settings.sec.shortcuts'),
+    desc: t('settings.sec.shortcutsDesc'),
     icon: Keyboard,
     keywords: '快捷键 安全 aes sqlite shortcuts',
   },
   {
     id: 'about',
-    label: '关于与更新',
-    desc: '查看版本信息、在线检查 GitHub 新版本并一键自动更新。',
+    label: t('settings.sec.about'),
+    desc: t('settings.sec.aboutDesc'),
     icon: Info,
-    keywords: '关于 版本 更新 自动更新 github linux.do about update version',
+    keywords: '关于 版本 更新 自动更新 github about update version',
   },
-]
+])
 
 const filteredSections = computed(() => {
   const q = searchText.value.trim().toLowerCase()
-  if (!q) return sections
-  return sections.filter(
+  if (!q) return sections.value
+  return sections.value.filter(
     (s) => s.label.toLowerCase().includes(q) || s.keywords.toLowerCase().includes(q)
   )
 })
 
 const currentMeta = computed(
-  () => sections.find((s) => s.id === activeSection.value) || sections[0]
+  () => sections.value.find((s) => s.id === activeSection.value) || sections.value[0]
 )
 
 const FONT_SIZE_OPTIONS = [14, 16, 18, 20, 22, 24]
@@ -353,11 +356,11 @@ async function handleImport() {
           v-model="searchText"
           type="text"
           class="w-full h-[32px] pl-8 pr-3 rounded-full bg-[#1a1a1f] border border-[#2b2b32] focus:border-[#2f71e3] text-[#e5e5e5] fs-sm outline-none placeholder-[#6e6e78]"
-          placeholder="搜索设置"
+          :placeholder="t('settings.search')"
         />
       </div>
 
-      <div class="px-2.5 mb-1.5 fs-xs font-medium text-[#757580]">设置</div>
+      <div class="px-2.5 mb-1.5 fs-xs font-medium text-[#757580]">{{ t('settings.title') }}</div>
 
       <nav class="space-y-1 flex-1 overflow-y-auto">
         <button
@@ -406,13 +409,30 @@ async function handleImport() {
         <!-- SECTION: APPEARANCE -->
         <template v-if="activeSection === 'appearance'">
           <div class="space-y-2.5">
-            <div class="fs-sm font-semibold text-[#e5e5e5]">显示与排版</div>
+            <div class="fs-sm font-semibold text-[#e5e5e5]">{{ t('settings.displayGroup') }}</div>
             <div class="rounded-[10px] border border-[#24242a] bg-[#121215] divide-y divide-[#1f1f24]">
+              <!-- Language Selector (zh / en / ja / ko) -->
+              <div class="px-4 py-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="fs-base font-medium text-white">{{ t('settings.language') }}</div>
+                  <div class="fs-xs text-[#80808a] mt-0.5">{{ t('settings.languageDesc') }}</div>
+                </div>
+                <select
+                  :value="locale"
+                  class="h-[32px] min-w-[130px] px-3 rounded-full bg-[#1c1c22] border border-[#303038] text-[#e5e5e5] fs-sm outline-none focus:border-[#2f71e3] cursor-pointer"
+                  @change="setLocale(($event.target as HTMLSelectElement).value as Locale)"
+                >
+                  <option v-for="opt in LOCALE_OPTIONS" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}
+                  </option>
+                </select>
+              </div>
+
               <!-- Theme Mode -->
               <div class="px-4 py-3.5 flex items-center justify-between gap-4">
                 <div>
-                  <div class="fs-base font-medium text-white">界面主题</div>
-                  <div class="fs-xs text-[#80808a] mt-0.5">一键切换深色极客主题或清爽浅色白色主题</div>
+                  <div class="fs-base font-medium text-white">{{ t('settings.theme') }}</div>
+                  <div class="fs-xs text-[#80808a] mt-0.5">{{ t('settings.themeDesc') }}</div>
                 </div>
                 <div class="inline-flex p-0.5 rounded-full bg-[#1a1a1f] border border-[#2e2e36] shrink-0">
                   <button
@@ -421,7 +441,7 @@ async function handleImport() {
                     @click="emit('update:themeMode', 'dark')"
                   >
                     <Moon :size="13" />
-                    <span>深色</span>
+                    <span>{{ t('settings.themeDark') }}</span>
                   </button>
                   <button
                     class="px-3 h-[28px] rounded-full fs-xs flex items-center gap-1.5 transition-colors"
@@ -429,7 +449,7 @@ async function handleImport() {
                     @click="emit('update:themeMode', 'light')"
                   >
                     <Sun :size="13" />
-                    <span>浅色</span>
+                    <span>{{ t('settings.themeLight') }}</span>
                   </button>
                 </div>
               </div>
@@ -437,8 +457,8 @@ async function handleImport() {
               <!-- Font Family -->
               <div class="px-4 py-3.5 flex items-center justify-between gap-4">
                 <div>
-                  <div class="fs-base font-medium text-white">界面字体</div>
-                  <div class="fs-xs text-[#80808a] mt-0.5">选择更适合高分屏与中文阅读的桌面字体</div>
+                  <div class="fs-base font-medium text-white">{{ t('settings.fontFamily') }}</div>
+                  <div class="fs-xs text-[#80808a] mt-0.5">{{ t('settings.fontFamilyDesc') }}</div>
                 </div>
                 <select
                   :value="fontFamily"
@@ -454,8 +474,8 @@ async function handleImport() {
               <!-- Font Size -->
               <div class="px-4 py-3.5 flex items-center justify-between gap-4">
                 <div>
-                  <div class="fs-base font-medium text-white">全局字号</div>
-                  <div class="fs-xs text-[#80808a] mt-0.5">同步调整列表、详情、日志、编辑器与终端字号</div>
+                  <div class="fs-base font-medium text-white">{{ t('settings.fontSize') }}</div>
+                  <div class="fs-xs text-[#80808a] mt-0.5">{{ t('settings.fontSizeDesc') }}</div>
                 </div>
                 <select
                   :value="fontSize"
@@ -880,7 +900,7 @@ async function handleImport() {
                 @click="handleCheckUpdate"
               >
                 <RefreshCw :size="14" :class="{ 'animate-spin': checkingUpdate }" />
-                <span>{{ checkingUpdate ? '正在检查...' : '检查更新' }}</span>
+                <span>{{ checkingUpdate ? t('settings.checking') : t('settings.checkUpdate') }}</span>
               </button>
             </div>
 
@@ -892,7 +912,7 @@ async function handleImport() {
             <div v-if="updateInfo" class="px-5 py-4 space-y-3">
               <div v-if="!updateInfo.hasUpdate" class="flex items-center gap-2 text-[#4ec9b0] fs-sm font-medium">
                 <CheckCircle2 :size="16" />
-                <span>当前已是最新版本 ({{ updateInfo.currentVersion }})</span>
+                <span>{{ t('settings.upToDate') }} ({{ updateInfo.currentVersion }})</span>
               </div>
 
               <template v-else>
@@ -900,7 +920,7 @@ async function handleImport() {
                   <div class="flex items-center gap-2">
                     <ArrowUpCircle :size="17" class="text-[#4fc1ff]" />
                     <span class="fs-base font-semibold text-white">
-                      发现新版本 {{ updateInfo.latestVersion }}
+                      {{ t('settings.newVersion') }} {{ updateInfo.latestVersion }}
                     </span>
                     <span v-if="updateInfo.assetSize" class="fs-xs font-mono text-[#80808a]">
                       ({{ formatMB(updateInfo.assetSize) }})
@@ -914,7 +934,7 @@ async function handleImport() {
                       @click="handleDownloadAndApply"
                     >
                       <Download :size="13" />
-                      <span>{{ updating ? '更新中...' : '一键下载并自动更新' }}</span>
+                      <span>{{ updating ? t('settings.updating') : t('settings.updateNow') }}</span>
                     </button>
                     <button
                       class="h-[32px] px-3 rounded-full bg-[#1f1f26] hover:bg-[#2a2a33] border border-[#34343f] fs-xs flex items-center gap-1"
@@ -952,23 +972,16 @@ async function handleImport() {
               </template>
             </div>
 
-            <!-- Open Source & Community Links -->
+            <!-- Open Source Links (GitHub only; Linux.do kept in README.md) -->
             <div class="px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
-              <span class="fs-xs text-[#80808a]">MIT 开源协议 · 感谢社区支持与反馈</span>
+              <span class="fs-xs text-[#80808a]">MIT License · Open Source</span>
               <div class="flex items-center gap-2">
                 <button
                   class="h-[30px] px-3 rounded-full bg-[#1f1f26] hover:bg-[#2a2a33] border border-[#34343f] fs-xs flex items-center gap-1.5"
                   @click="api.openBrowserURL('https://github.com/fensu/LManger')"
                 >
                   <ExternalLink :size="12" />
-                  <span>GitHub 仓库</span>
-                </button>
-                <button
-                  class="h-[30px] px-3 rounded-full bg-[#1a2433] hover:bg-[#233349] border border-[#2c425f] text-[#93c5fd] fs-xs flex items-center gap-1.5"
-                  @click="api.openBrowserURL('https://linux.do')"
-                >
-                  <ExternalLink :size="12" />
-                  <span>Linux.do 社区</span>
+                  <span>{{ t('settings.githubRepo') }}</span>
                 </button>
               </div>
             </div>

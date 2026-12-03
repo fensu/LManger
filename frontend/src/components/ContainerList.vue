@@ -26,6 +26,9 @@ import type {
   Server,
 } from '../types'
 import { getRoleMeta } from '../types'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   activeView: 'servers' | 'projects'
@@ -126,7 +129,7 @@ const groupedServerItems = computed(() => {
   })
   return keys.map((k) => ({
     key: k,
-    label: k === '__standalone__' ? '独立容器' : k,
+    label: k === '__standalone__' ? t('group.standalone') : k,
     isCompose: k !== '__standalone__',
     items: groups[k],
   }))
@@ -243,7 +246,7 @@ function toggleGroup(key: string) {
           v-model="searchQuery"
           type="text"
           class="ide-input w-full pl-8 pr-7 fs-xs"
-          placeholder="筛选容器名 / 备注 / 镜像..."
+          :placeholder="t('filter.placeholder')"
         />
         <button
           v-if="searchQuery"
@@ -257,9 +260,9 @@ function toggleGroup(key: string) {
       <div class="grid grid-cols-3 gap-1">
         <button
           v-for="tab in ([
-            { k: 'all', l: '全部' },
-            { k: 'running', l: '运行中' },
-            { k: 'stopped', l: '已停止' },
+            { k: 'all', l: t('filter.all') },
+            { k: 'running', l: t('filter.running') },
+            { k: 'stopped', l: t('filter.stopped') },
           ] as const)"
           :key="tab.k"
           class="h-[22px] rounded-[2px] fs-xs transition-colors"

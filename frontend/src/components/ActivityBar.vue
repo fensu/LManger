@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { FolderKanban, Server, Settings, PanelBottom } from 'lucide-vue-next'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 defineProps<{
   activeView: 'projects' | 'servers' | 'settings'
@@ -19,7 +22,7 @@ const emit = defineEmits<{
       <button
         class="relative w-full h-[40px] flex items-center justify-center transition-colors"
         :class="activeView === 'servers' ? 'text-white' : 'text-[#858585] hover:text-[#cccccc]'"
-        title="服务器视图 (三栏切换)"
+        :title="t('nav.servers')"
         @click="emit('select-view', 'servers')"
       >
         <span
@@ -32,7 +35,7 @@ const emit = defineEmits<{
       <button
         class="relative w-full h-[40px] flex items-center justify-center transition-colors"
         :class="activeView === 'projects' ? 'text-white' : 'text-[#858585] hover:text-[#cccccc]'"
-        title="项目视图 (跨机容器编排)"
+        :title="t('nav.projects')"
         @click="emit('select-view', 'projects')"
       >
         <span
@@ -47,7 +50,7 @@ const emit = defineEmits<{
       <button
         class="relative w-full h-[38px] flex items-center justify-center transition-colors"
         :class="panelOpen ? 'text-[#cccccc]' : 'text-[#858585] hover:text-[#cccccc]'"
-        title="切换底部面板 (日志 / 终端 / 传输)"
+        :title="t('nav.panel')"
         @click="emit('toggle-panel')"
       >
         <PanelBottom :size="18" :stroke-width="1.6" />
@@ -60,7 +63,7 @@ const emit = defineEmits<{
       <button
         class="relative w-full h-[38px] flex items-center justify-center transition-colors"
         :class="activeView === 'settings' ? 'text-white' : 'text-[#858585] hover:text-[#cccccc]'"
-        title="偏好设置"
+        :title="t('nav.settings')"
         @click="emit('select-view', 'settings')"
       >
         <span

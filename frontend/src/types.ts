@@ -438,6 +438,8 @@ export interface EditorFileState {
   originalContent: string
 }
 
+import { t } from './i18n'
+
 export const ROLE_META: Record<string, { short: string; label: string; color: string; bg: string }> = {
   frontend: { short: '前端', label: '前端 (Nginx/Web)', color: '#4fc1ff', bg: 'rgba(79,193,255,0.16)' },
   backend:  { short: '后端', label: '后端 (Java/Go)',  color: '#4ec9b0', bg: 'rgba(78,201,176,0.16)' },
@@ -449,5 +451,10 @@ export const ROLE_META: Record<string, { short: string; label: string; color: st
 }
 
 export function getRoleMeta(tag?: string) {
-  return ROLE_META[tag || 'other'] || ROLE_META.other
+  const key = tag && ROLE_META[tag] ? tag : 'other'
+  const base = ROLE_META[key]
+  return {
+    ...base,
+    short: t(`role.${key}`),
+  }
 }

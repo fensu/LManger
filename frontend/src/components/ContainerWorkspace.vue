@@ -48,6 +48,9 @@ import type {
 } from '../types'
 import { getRoleMeta, ROLE_META } from '../types'
 import { api } from '../api'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   selected: SelectedTarget | null
@@ -281,9 +284,9 @@ function selectRole(role: string) {
       class="flex-1 flex flex-col items-center justify-center text-[#6e6e6e] gap-2 select-none"
     >
       <Layers :size="36" :stroke-width="1.2" class="opacity-40" />
-      <div class="text-[13px] text-[#858585]">从左侧选择容器以查看元数据与运维操作</div>
-      <div class="text-[11px] font-mono text-[#5c5c5c]">
-        支持拖拽本地 .jar / dist 目录至挂载路径自动 SFTP 发版
+      <div class="fs-base text-[#858585]">{{ t('ws.emptyTitle') }}</div>
+      <div class="fs-xs font-mono text-[#5c5c5c]">
+        {{ t('ws.emptySub') }}
       </div>
     </div>
 
@@ -409,33 +412,33 @@ function selectRole(role: string) {
             <button
               class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium text-white bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
               :disabled="actionBusy || detail?.running"
-              title="启动容器 (docker start)"
+              title="docker start"
               @click="emit('control', 'start')"
             >
               <Play :size="13" />
-              <span>启动</span>
+              <span>{{ t('ws.start') }}</span>
             </button>
 
             <!-- Stop (Red) -->
             <button
               class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium text-white bg-[#dc2626] hover:bg-[#b91c1c] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
               :disabled="actionBusy || !detail?.running"
-              title="停止容器 (docker stop)"
+              title="docker stop"
               @click="emit('control', 'stop')"
             >
               <Square :size="12" />
-              <span>停止</span>
+              <span>{{ t('ws.stop') }}</span>
             </button>
 
             <!-- Restart (Yellow / Amber) -->
             <button
               class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium text-white bg-[#d97706] hover:bg-[#b45309] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
               :disabled="actionBusy"
-              title="重启容器 (docker restart)"
+              title="docker restart"
               @click="emit('control', 'restart')"
             >
               <RotateCw :size="13" :class="{ 'animate-spin': actionBusy }" />
-              <span>重启</span>
+              <span>{{ t('ws.restart') }}</span>
             </button>
 
             <span class="w-[1px] h-[18px] bg-[#333333] mx-1" />
@@ -443,27 +446,27 @@ function selectRole(role: string) {
             <!-- Logs -->
             <button
               class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium bg-[#252526] hover:bg-[#2a2d2e] border border-[#3a3a3a] text-[#4fc1ff] transition-colors"
-              title="查看实时日志流 (docker logs -f)"
+              title="docker logs -f"
               @click="emit('open-logs')"
             >
               <ScrollText :size="13" />
-              <span>日志</span>
+              <span>{{ t('ws.logs') }}</span>
             </button>
 
             <!-- Built-in Terminal -->
             <button
               class="inline-flex items-center gap-1 px-2.5 h-[28px] rounded-[3px] fs-xs font-medium bg-[#252526] hover:bg-[#2a2d2e] border border-[#3a3a3a] text-[#4ec9b0] transition-colors"
-              title="打开内置终端 (docker exec -it)"
+              title="docker exec -it"
               @click="emit('open-terminal')"
             >
               <Terminal :size="13" />
-              <span>终端</span>
+              <span>{{ t('ws.terminal') }}</span>
             </button>
 
             <!-- External Terminal -->
             <button
               class="ide-icon-btn border border-[#3a3a3a] bg-[#252526] h-[28px] w-[28px]"
-              title="用外部系统终端打开"
+              title="External Terminal"
               @click="emit('open-external-terminal')"
             >
               <ExternalLink :size="13" />
@@ -473,11 +476,11 @@ function selectRole(role: string) {
             <button
               v-if="isRedisContainer"
               class="inline-flex items-center gap-1.5 px-3 h-[28px] rounded-[3px] fs-xs font-semibold text-white bg-[#e11d48] hover:bg-[#be123c] transition-colors ml-1"
-              title="打开 Redis 数据预览与管理工具 (Tiny RDM 风格)"
+              title="Redis Browser (Tiny RDM)"
               @click="emit('open-redis')"
             >
               <Database :size="13" />
-              <span>Redis 数据</span>
+              <span>{{ t('ws.redisData') }}</span>
             </button>
           </div>
         </div>

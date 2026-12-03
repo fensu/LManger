@@ -17,6 +17,9 @@ import type {
   Server,
   ServerMetrics,
 } from '../types'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   activeView: 'servers' | 'projects'
@@ -63,19 +66,19 @@ function metricBarColor(val: number): string {
     <!-- Column 1 Header -->
     <div class="h-[34px] px-2.5 flex items-center justify-between border-b border-[#2b2b2b] shrink-0">
       <span class="fs-xs font-semibold tracking-wider uppercase text-[#bbbbbb]">
-        {{ activeView === 'servers' ? '服务器' : '项目分组' }}
+        {{ activeView === 'servers' ? t('col.servers') : t('col.projects') }}
       </span>
       <div class="flex items-center gap-0.5">
         <button
           class="ide-icon-btn sm"
-          :title="activeView === 'servers' ? '添加服务器' : '新建项目'"
+          :title="activeView === 'servers' ? t('btn.addServer') : t('btn.addProject')"
           @click="activeView === 'servers' ? emit('add-server') : emit('add-project')"
         >
           <Plus :size="14" />
         </button>
         <button
           class="ide-icon-btn sm"
-          title="刷新全部"
+          :title="t('btn.refreshAll')"
           @click="emit('refresh-all')"
         >
           <RefreshCw :size="13" />

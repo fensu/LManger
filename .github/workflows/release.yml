@@ -72,7 +72,6 @@ jobs:
           2. 依赖系统内置的 Microsoft Edge WebView2（Windows 10/11 已自带）。
           3. 本地数据（SQLite 数据库与 AES-256-GCM 主密钥）保存在：%AppData%\LManger\
           4. 项目主页：https://github.com/fensu/LManger
-          5. 社区支持：https://linux.do
           "@ | Out-File -FilePath "$portableDir\使用说明.txt" -Encoding utf8
 
           Compress-Archive -Path "$portableDir\*" -DestinationPath "$distDir\LManger-$tag-windows-amd64-portable.zip" -Force
@@ -240,7 +239,4 @@ jobs:
             - **Windows 64 位绿色免安装版**：`LManger-${{ steps.tag.outputs.name }}-windows-amd64-portable.zip`（解压即用，推荐）或单文件 `.exe`
             - **macOS 通用版 (Apple Silicon & Intel)**：`LManger-${{ steps.tag.outputs.name }}-macos-universal.zip`
             - **Linux 64 位**：`LManger-${{ steps.tag.outputs.name }}-linux-amd64.tar.gz`
-
-            ---
-            感谢 [Linux.do](https://linux.do) 社区的支持与交流！
           files: all_artifacts/*
