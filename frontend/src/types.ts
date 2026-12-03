@@ -373,6 +373,8 @@ export interface RedisKeyDetail {
   type: string
   ttl: number
   length: number
+  encoding: string
+  hexVal: string
   stringVal: string
   hashVal: RedisHashEntry[]
   listVal: string[]

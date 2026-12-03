@@ -1,16 +1,22 @@
 package redisops
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"LManger/internal/crypto"
 	"LManger/internal/db"
@@ -66,11 +72,95 @@ type KeyValueDetail struct {
 	Type       string      `json:"type"`
 	TTL        int64       `json:"ttl"` // seconds; -1 persistent; -2 missing
 	Length     int64       `json:"length"`
+	Encoding   string      `json:"encoding"` // utf8, java-string, gzip, binary
 	StringVal  string      `json:"stringVal"`
+	HexVal     string      `json:"hexVal"`
 	HashVal    []HashEntry `json:"hashVal"`
 	ListVal    []string    `json:"listVal"`
 	SetVal     []string    `json:"setVal"`
 	ZSetVal    []ZSetEntry `json:"zsetVal"`
+}
+
+// decodeDisplayValue detects Java JdkSerializationRedisSerializer (\xac\xed\x00\x05), GZIP (\x1f\x8b),
+// or raw binary payloads and returns a clean human-readable string plus detected encoding.
+func decodeDisplayValue(raw string) (string, string, string) {
+	b := []byte(raw)
+	if len(b) == 0 {
+		return "", "utf8", ""
+	}
+
+	// 1. Java Object Serialization (Spring Data Redis JdkSerializationRedisSerializer)
+	// Magic: 0xAC 0xED 0x00 0x05
+	if len(b) >= 7 && b[0] == 0xAC && b[1] == 0xED && b[2] == 0x00 && b[3] == 0x05 {
+		// TC_STRING (0x74) + 2-byte big-endian length
+		if b[4] == 0x74 {
+			strLen := int(binary.BigEndian.Uint16(b[5:7]))
+			if 7+strLen <= len(b) {
+				return string(b[7 : 7+strLen]), "java-string", hex.EncodeToString(b)
+			}
+		}
+		// TC_LONGSTRING (0x7C) + 8-byte big-endian length
+		if b[4] == 0x7C && len(b) >= 13 {
+			strLen := int(binary.BigEndian.Uint64(b[5:13]))
+			if strLen >= 0 && 13+strLen <= len(b) {
+				return string(b[13 : 13+strLen]), "java-string", hex.EncodeToString(b)
+			}
+		}
+		// Other Java serialized object: extract printable UTF-8 segments cleanly
+		return extractPrintableText(b), "java-object", hex.EncodeToString(b)
+	}
+
+	// 2. GZIP compressed payload (0x1F 0x8B)
+	if len(b) >= 3 && b[0] == 0x1F && b[1] == 0x8B {
+		if gr, err := gzip.NewReader(bytes.NewReader(b)); err == nil {
+			defer gr.Close()
+			if decompressed, err := io.ReadAll(io.LimitReader(gr, 4*1024*1024)); err == nil {
+				return string(decompressed), "gzip", hex.EncodeToString(b)
+			}
+		}
+	}
+
+	// 3. Check if valid UTF-8 without excessive control characters
+	if utf8.Valid(b) && !hasBinaryControlChars(b) {
+		return raw, "utf8", ""
+	}
+
+	return extractPrintableText(b), "binary", hex.EncodeToString(b)
+}
+
+func encodeJavaString(s string) string {
+	data := []byte(s)
+	if len(data) <= 65535 {
+		buf := make([]byte, 7+len(data))
+		buf[0], buf[1], buf[2], buf[3], buf[4] = 0xAC, 0xED, 0x00, 0x05, 0x74
+		binary.BigEndian.PutUint16(buf[5:7], uint16(len(data)))
+		copy(buf[7:], data)
+		return string(buf)
+	}
+	buf := make([]byte, 13+len(data))
+	buf[0], buf[1], buf[2], buf[3], buf[4] = 0xAC, 0xED, 0x00, 0x05, 0x7C
+	binary.BigEndian.PutUint64(buf[5:13], uint64(len(data)))
+	copy(buf[13:], data)
+	return string(buf)
+}
+
+func hasBinaryControlChars(b []byte) bool {
+	for _, c := range b {
+		if c < 0x20 && c != '\n' && c != '\r' && c != '\t' {
+			return true
+		}
+	}
+	return false
+}
+
+func extractPrintableText(b []byte) string {
+	var sb strings.Builder
+	for _, r := range string(b) {
+		if r == '\n' || r == '\r' || r == '\t' || (r >= 0x20 && r != 0xFFFD) {
+			sb.WriteRune(r)
+		}
+	}
+	return sb.String()
 }
 
 // Service provides Redis browsing, CRUD, and CLI over LManger's SSH connection pool.
@@ -330,7 +420,10 @@ func (s *Service) GetKeyValue(ctx context.Context, spec ConnSpec, dbIdx int, key
 		if err != nil {
 			return nil, err
 		}
-		detail.StringVal = val
+		decoded, enc, hexStr := decodeDisplayValue(val)
+		detail.StringVal = decoded
+		detail.Encoding = enc
+		detail.HexVal = hexStr
 		detail.Length = int64(len(val))
 
 	case "hash":
@@ -344,7 +437,12 @@ func (s *Service) GetKeyValue(ctx context.Context, spec ConnSpec, dbIdx int, key
 		}
 		sort.Strings(keys)
 		for _, f := range keys {
-			detail.HashVal = append(detail.HashVal, HashEntry{Field: f, Value: m[f]})
+			decF, _, _ := decodeDisplayValue(f)
+			decV, enc, _ := decodeDisplayValue(m[f])
+			if detail.Encoding == "" && enc != "utf8" {
+				detail.Encoding = enc
+			}
+			detail.HashVal = append(detail.HashVal, HashEntry{Field: decF, Value: decV})
 		}
 		detail.Length = int64(len(detail.HashVal))
 
@@ -354,6 +452,13 @@ func (s *Service) GetKeyValue(ctx context.Context, spec ConnSpec, dbIdx int, key
 		if err != nil {
 			return nil, err
 		}
+		for i, v := range vals {
+			decV, enc, _ := decodeDisplayValue(v)
+			if detail.Encoding == "" && enc != "utf8" {
+				detail.Encoding = enc
+			}
+			vals[i] = decV
+		}
 		detail.ListVal = vals
 		detail.Length = ln
 
@@ -362,6 +467,13 @@ func (s *Service) GetKeyValue(ctx context.Context, spec ConnSpec, dbIdx int, key
 		vals, err := rdb.SMembers(ctx, key).Result()
 		if err != nil {
 			return nil, err
+		}
+		for i, v := range vals {
+			decV, enc, _ := decodeDisplayValue(v)
+			if detail.Encoding == "" && enc != "utf8" {
+				detail.Encoding = enc
+			}
+			vals[i] = decV
 		}
 		sort.Strings(vals)
 		if len(vals) > 500 {
@@ -377,29 +489,44 @@ func (s *Service) GetKeyValue(ctx context.Context, spec ConnSpec, dbIdx int, key
 			return nil, err
 		}
 		for _, z := range zs {
+			decM, enc, _ := decodeDisplayValue(fmt.Sprint(z.Member))
+			if detail.Encoding == "" && enc != "utf8" {
+				detail.Encoding = enc
+			}
 			detail.ZSetVal = append(detail.ZSetVal, ZSetEntry{
-				Member: fmt.Sprint(z.Member),
+				Member: decM,
 				Score:  z.Score,
 			})
 		}
 		detail.Length = ln
 	}
 
+	if detail.Encoding == "" {
+		detail.Encoding = "utf8"
+	}
 	return detail, nil
 }
 
-// SetString updates a string value, optionally preserving TTL when ttlSec == -99.
+// SetString updates a string value, preserving TTL when ttlSec == -99 and re-wrapping Java serialization if original was java-string.
 func (s *Service) SetString(ctx context.Context, spec ConnSpec, dbIdx int, key, value string, ttlSec int64) error {
 	rdb, _ := s.newClient(spec, dbIdx)
 	defer rdb.Close()
 
+	// Preserve Java JdkSerializationRedisSerializer header if existing value was a Java TC_STRING
+	toWrite := value
+	if existing, err := rdb.Get(ctx, key).Result(); err == nil {
+		if _, enc, _ := decodeDisplayValue(existing); enc == "java-string" {
+			toWrite = encodeJavaString(value)
+		}
+	}
+
 	if ttlSec == -99 {
-		return rdb.Set(ctx, key, value, redis.KeepTTL).Err()
+		return rdb.Set(ctx, key, toWrite, redis.KeepTTL).Err()
 	}
 	if ttlSec <= 0 {
-		return rdb.Set(ctx, key, value, 0).Err()
+		return rdb.Set(ctx, key, toWrite, 0).Err()
 	}
-	return rdb.Set(ctx, key, value, time.Duration(ttlSec)*time.Second).Err()
+	return rdb.Set(ctx, key, toWrite, time.Duration(ttlSec)*time.Second).Err()
 }
 
 // CreateKey creates a new Redis key of type string/hash/list/set/zset.

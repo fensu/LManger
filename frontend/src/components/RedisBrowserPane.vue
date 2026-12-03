@@ -177,11 +177,36 @@ function toggleDir(path: string) {
 const keyDetail = ref<RedisKeyDetail | null>(null)
 const loadingValue = ref(false)
 const stringDraft = ref('')
+const stringViewMode = ref<'decoded' | 'hex'>('decoded')
 const savingVal = ref(false)
 const ttlEditing = ref(false)
 const ttlDraft = ref(-1)
 const renamingKey = ref(false)
 const renameDraft = ref('')
+
+function encodingLabel(enc?: string): string {
+  switch (enc) {
+    case 'java-string':
+      return 'Java 序列化 (已自动解码)'
+    case 'java-object':
+      return 'Java Object (提取文本)'
+    case 'gzip':
+      return 'GZIP (已自动解压)'
+    case 'binary':
+      return 'Binary (二进制)'
+    default:
+      return ''
+  }
+}
+
+function cleanKeyDisplay(k: string): string {
+  // Strip Java JdkSerializationRedisSerializer prefix if key itself was serialized
+  const idx = k.indexOf('\u0005t')
+  if (idx >= 0 && idx <= 6 && k.length > idx + 4) {
+    return k.slice(idx + 4)
+  }
+  return k
+}
 
 // Add item inputs for Hash / List / Set / ZSet
 const newField = ref('')
@@ -270,6 +295,7 @@ async function selectKey(k: string) {
   loadingValue.value = true
   ttlEditing.value = false
   renamingKey.value = false
+  stringViewMode.value = 'decoded'
   try {
     const d = await api.redisGetKeyValue(currentSpec.value, activeDb.value, k)
     keyDetail.value = d
@@ -759,7 +785,7 @@ onMounted(() => {
                 </template>
                 <template v-else>
                   <FileKey2 :size="12" class="text-[#4fc1ff] shrink-0" />
-                  <span class="truncate font-mono fs-xs" :title="node.fullKey">{{ node.label }}</span>
+                  <span class="truncate font-mono fs-xs" :title="node.fullKey">{{ cleanKeyDisplay(node.label) }}</span>
                 </template>
               </div>
               <span v-if="node.isDir" class="font-mono text-[10px] text-[#7a7a7a] shrink-0">
@@ -795,6 +821,13 @@ onMounted(() => {
                 <span class="px-1.5 py-0.5 rounded-[2px] bg-[#2f71e3]/20 text-[#4fc1ff] font-mono fs-xs font-semibold uppercase shrink-0">
                   {{ keyDetail.type }}
                 </span>
+                <span
+                  v-if="encodingLabel(keyDetail.encoding)"
+                  class="px-1.5 py-0.5 rounded-[2px] bg-[#cca700]/20 text-[#dcdcaa] border border-[#cca700]/40 font-mono fs-xs shrink-0"
+                  title="检测到非纯文本序列化格式，已自动解码展示"
+                >
+                  {{ encodingLabel(keyDetail.encoding) }}
+                </span>
 
                 <div v-if="renamingKey" class="flex items-center gap-1 flex-1">
                   <input
@@ -807,7 +840,7 @@ onMounted(() => {
                   <button class="ide-icon-btn sm" @click="renamingKey = false"><X :size="12" /></button>
                 </div>
                 <span v-else class="font-mono fs-sm font-medium text-[#e5e5e5] truncate" :title="keyDetail.key">
-                  {{ keyDetail.key }}
+                  {{ cleanKeyDisplay(keyDetail.key) }}
                 </span>
               </div>
 
@@ -847,10 +880,32 @@ onMounted(() => {
             <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 select-text">
               <!-- STRING -->
               <template v-if="keyDetail.type === 'string'">
-                <div class="flex items-center justify-between shrink-0">
-                  <span class="fs-xs text-[#7a7a7a] font-mono">长度: {{ keyDetail.length }} bytes</span>
+                <div class="flex items-center justify-between shrink-0 flex-wrap gap-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="fs-xs text-[#7a7a7a] font-mono">长度: {{ keyDetail.length }} bytes</span>
+                    <div
+                      v-if="keyDetail.hexVal"
+                      class="flex items-center bg-[#252526] border border-[#333] rounded-[2px] p-0.5 fs-xs"
+                    >
+                      <button
+                        class="px-2 h-[20px] rounded-[2px]"
+                        :class="stringViewMode === 'decoded' ? 'bg-[#04395e] text-white' : 'text-[#858585] hover:text-white'"
+                        @click="stringViewMode = 'decoded'"
+                      >
+                        解码视图
+                      </button>
+                      <button
+                        class="px-2 h-[20px] rounded-[2px] font-mono"
+                        :class="stringViewMode === 'hex' ? 'bg-[#04395e] text-white' : 'text-[#858585] hover:text-white'"
+                        @click="stringViewMode = 'hex'"
+                      >
+                        Hex
+                      </button>
+                    </div>
+                  </div>
                   <div class="flex items-center gap-1.5">
                     <button
+                      v-if="stringViewMode === 'decoded'"
                       class="px-2 h-[24px] rounded-[2px] bg-[#252526] hover:bg-[#2a2d2e] border border-[#333] fs-xs flex items-center gap-1"
                       @click="formatJsonDraft"
                     >
@@ -858,6 +913,7 @@ onMounted(() => {
                       <span>格式化 JSON</span>
                     </button>
                     <button
+                      v-if="stringViewMode === 'decoded'"
                       class="px-3 h-[24px] rounded-[2px] bg-[#2f71e3] hover:bg-[#3f80f0] text-white fs-xs flex items-center gap-1"
                       :disabled="savingVal"
                       @click="saveStringValue"
@@ -868,10 +924,15 @@ onMounted(() => {
                   </div>
                 </div>
                 <textarea
+                  v-if="stringViewMode === 'decoded'"
                   v-model="stringDraft"
                   class="flex-1 w-full min-h-[260px] p-3 rounded-[3px] bg-[#141414] border border-[#2b2b2b] focus:border-[#2f71e3] font-mono fs-sm text-[#e5e5e5] outline-none resize-none"
                   spellcheck="false"
                 />
+                <pre
+                  v-else
+                  class="flex-1 w-full min-h-[260px] p-3 rounded-[3px] bg-[#141414] border border-[#2b2b2b] font-mono fs-xs text-[#9cdcfe] whitespace-pre-wrap break-all overflow-y-auto"
+                >{{ keyDetail.hexVal }}</pre>
               </template>
 
               <!-- HASH -->

@@ -1022,7 +1022,9 @@ export namespace redisops {
 	    type: string;
 	    ttl: number;
 	    length: number;
+	    encoding: string;
 	    stringVal: string;
+	    hexVal: string;
 	    hashVal: HashEntry[];
 	    listVal: string[];
 	    setVal: string[];
@@ -1038,7 +1040,9 @@ export namespace redisops {
 	        this.type = source["type"];
 	        this.ttl = source["ttl"];
 	        this.length = source["length"];
+	        this.encoding = source["encoding"];
 	        this.stringVal = source["stringVal"];
+	        this.hexVal = source["hexVal"];
 	        this.hashVal = this.convertValues(source["hashVal"], HashEntry);
 	        this.listVal = source["listVal"];
 	        this.setVal = source["setVal"];
