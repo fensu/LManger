@@ -17,7 +17,7 @@ import (
 )
 
 // AppVersion can be overridden at build time via: -ldflags "-X main.AppVersion=v1.2.0"
-var AppVersion = "v1.1.0"
+var AppVersion = "v1.2.0"
 
 const githubLatestReleaseAPI = "https://api.github.com/repos/fensu/LManger/releases/latest"
 
