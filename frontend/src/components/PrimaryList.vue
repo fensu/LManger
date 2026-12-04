@@ -9,6 +9,7 @@ import {
   Trash2,
   RotateCw,
   Activity,
+  HardDrive,
 } from 'lucide-vue-next'
 import type {
   ContainerSummary,
@@ -41,6 +42,7 @@ const emit = defineEmits<{
   (e: 'delete-server', server: Server): void
   (e: 'refresh-server', serverId: number): void
   (e: 'open-radar', serverId: number): void
+  (e: 'open-disk', serverId: number): void
   (e: 'open-host-terminal', serverId: number): void
   (e: 'add-project'): void
   (e: 'edit-project', project: Project): void
@@ -147,6 +149,13 @@ function metricBarColor(val: number): string {
                 @click="emit('open-radar', s.id)"
               >
                 <Activity :size="12" />
+              </button>
+              <button
+                class="ide-icon-btn sm"
+                title="磁盘空间分析器 (透明上传极速扫描)"
+                @click="emit('open-disk', s.id)"
+              >
+                <HardDrive :size="12" />
               </button>
               <button
                 class="ide-icon-btn sm success"

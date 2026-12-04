@@ -5,6 +5,7 @@ export type PluginId =
   | 'es-browser'
   | 'multi-logs'
   | 'linux-manual'
+  | 'disk-analyzer'
   | 'mysql-browser'
   | 'mq-browser'
   | 'ssh-bastion'
@@ -59,6 +60,16 @@ export const PLUGIN_CATALOG: PluginManifest[] = [
     category: 'ops',
     bundled: true,
     sizeHint: '内置 (~0 KB)',
+    status: 'installed',
+  },
+  {
+    id: 'disk-analyzer',
+    name: '磁盘空间分析器 (lmanger-du)',
+    description: '透明上传 8 协程并发 Linux 扫描器（amd64/arm64），Inode 硬链接去重、占比条下钻、Top 50 大文件榜与扫完自动清理。',
+    version: '1.0.0',
+    category: 'ops',
+    bundled: true,
+    sizeHint: '内置 (~1.6 MB 双架构)',
     status: 'installed',
   },
   {

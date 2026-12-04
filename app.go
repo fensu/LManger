@@ -10,6 +10,7 @@ import (
 
 	"LManger/internal/crypto"
 	"LManger/internal/db"
+	"LManger/internal/diskscan"
 	"LManger/internal/docker"
 	"LManger/internal/esops"
 	"LManger/internal/lansync"
@@ -41,6 +42,7 @@ type App struct {
 	lanSync        *lansync.Service
 	redis          *redisops.Service
 	es             *esops.Service
+	disk           *diskscan.Service
 	sftp           *sftpops.Service
 	term           *terminal.Service
 	stopPoll       chan struct{}
@@ -84,6 +86,7 @@ func (a *App) startup(ctx context.Context) {
 	a.lanSync = lansync.NewService(store)
 	a.redis = redisops.NewService(a.pool, store, c)
 	a.es = esops.NewService(a.pool, store, c)
+	a.disk = diskscan.NewService(a.pool)
 	a.sftp = sftpops.NewService(a.pool)
 	a.term = terminal.NewService(a.pool)
 
@@ -759,4 +762,24 @@ func (a *App) ExportLogsToFile(defaultFilename string, content string) (string, 
 
 func (a *App) QuitApp() {
 	runtime.Quit(a.ctx)
+}
+
+// --- Transparent-Upload Concurrent Disk Space Analyzer ---
+
+func (a *App) DiskGetOverview(serverID int64) (*diskscan.DiskOverview, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.disk.GetOverview(ctx, serverID)
+}
+
+func (a *App) DiskPreparePlan(serverID int64, targetPath, remoteBinPath string, topN int, oneFS, autoCleanup bool) (*diskscan.ScanPlan, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return a.disk.PreparePlan(ctx, serverID, targetPath, remoteBinPath, topN, oneFS, autoCleanup)
+}
+
+func (a *App) DiskExecuteScan(req diskscan.ScanRequest) (*diskscan.ScanReport, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	return a.disk.ExecuteScan(ctx, req)
 }

@@ -460,6 +460,76 @@ export interface CommandSnippet {
   builtin?: boolean
 }
 
+// --- Transparent-Upload Disk Space Analyzer ---
+
+export interface DiskPartitionInfo {
+  filesystem: string
+  fsType: string
+  totalBytes: number
+  usedBytes: number
+  availBytes: number
+  usePercent: number
+  mountPoint: string
+}
+
+export interface DiskOverview {
+  arch: string
+  partitions: DiskPartitionInfo[]
+  dockerDfOutput: string
+}
+
+export interface DiskScanPlan {
+  serverId: number
+  arch: string
+  binaryName: string
+  binarySizeBytes: number
+  remoteBinPath: string
+  alreadyUploaded: boolean
+  targetPath: string
+  execCommand: string
+  cleanupCommand: string
+  autoCleanup: boolean
+}
+
+export interface DiskScanRequest {
+  serverId: number
+  targetPath: string
+  remoteBinPath: string
+  topN: number
+  oneFs: boolean
+  autoCleanup: boolean
+  forceUpload: boolean
+}
+
+export interface DiskFileEntry {
+  path: string
+  size: number
+  modTime: string
+}
+
+export interface DiskDirNode {
+  name: string
+  path: string
+  bytes: number
+  fileCount: number
+  isDir: boolean
+  children?: DiskDirNode[]
+}
+
+export interface DiskScanReport {
+  rootPath: string
+  totalBytes: number
+  totalFiles: number
+  totalDirs: number
+  skippedCount: number
+  durationMs: number
+  uploadedNow: boolean
+  cleanedUp: boolean
+  remoteBinPath: string
+  children: DiskDirNode[]
+  topFiles: DiskFileEntry[]
+}
+
 // --- Auto Update ---
 
 export interface UpdateInfo {

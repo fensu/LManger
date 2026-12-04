@@ -3,6 +3,7 @@
 import {db} from '../models';
 import {lansync} from '../models';
 import {main} from '../models';
+import {diskscan} from '../models';
 import {esops} from '../models';
 import {docker} from '../models';
 import {monitor} from '../models';
@@ -35,6 +36,12 @@ export function DeleteRemotePath(arg1:number,arg2:string):Promise<void>;
 export function DeleteServer(arg1:number):Promise<void>;
 
 export function DeleteSnippet(arg1:number):Promise<void>;
+
+export function DiskExecuteScan(arg1:diskscan.ScanRequest):Promise<diskscan.ScanReport>;
+
+export function DiskGetOverview(arg1:number):Promise<diskscan.DiskOverview>;
+
+export function DiskPreparePlan(arg1:number,arg2:string,arg3:string,arg4:number,arg5:boolean,arg6:boolean):Promise<diskscan.ScanPlan>;
 
 export function DownloadAndApplyUpdate(arg1:string,arg2:string):Promise<void>;
 

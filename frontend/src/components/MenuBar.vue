@@ -20,6 +20,7 @@ import {
   Wifi,
   Power,
   Radar,
+  HardDrive,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -226,6 +227,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocClick))
           </button>
           <button class="menu-item" @click="trigger('open-radar')">
             <span class="flex items-center gap-2"><Radar :size="13" class="text-[#dcdcaa]" />当前服务器 GPU / 进程雷达</span>
+          </button>
+          <button class="menu-item" @click="trigger('open-disk')">
+            <span class="flex items-center gap-2"><HardDrive :size="13" class="text-[#4fc1ff]" />磁盘空间分析器 (极速扫描大文件)</span>
           </button>
         </div>
       </div>

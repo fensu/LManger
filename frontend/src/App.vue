@@ -20,6 +20,7 @@ const RedisBrowserPane = defineAsyncComponent(() => import('./components/RedisBr
 const ESBrowserPane = defineAsyncComponent(() => import('./components/ESBrowserPane.vue'))
 const PluginManagerModal = defineAsyncComponent(() => import('./components/PluginManagerModal.vue'))
 const SnippetsDrawer = defineAsyncComponent(() => import('./components/SnippetsDrawer.vue'))
+const DiskAnalyzerPane = defineAsyncComponent(() => import('./components/DiskAnalyzerPane.vue'))
 import { api } from './api'
 import type {
   ConfigBookmark,
@@ -152,6 +153,7 @@ const activeProjectId = ref<number | null>(null)
 // --- Host Radar (GPU + Top PID -> Docker), Redis & ES Browsers, Plugin & Snippets Modals ---
 const hostRadars = ref<Record<number, HostRadar>>({})
 const radarServerId = ref<number | null>(null)
+const diskServerId = ref<number | null>(null)
 const loadingRadar = ref(false)
 const redisSession = ref<{
   serverId: number
@@ -458,11 +460,23 @@ async function onDeleteMountMapping(remotePath: string) {
 
 function onSelectContainer(target: SelectedTarget) {
   radarServerId.value = null
+  diskServerId.value = null
   redisSession.value = null
   esSession.value = null
   selected.value = target
   containerDetail.value = null
   inspectSelected()
+}
+
+const diskServer = computed(() =>
+  diskServerId.value ? servers.value.find((s) => s.id === diskServerId.value) || null : null
+)
+
+function onOpenDiskAnalyzer(serverId: number) {
+  radarServerId.value = null
+  redisSession.value = null
+  esSession.value = null
+  diskServerId.value = serverId
 }
 
 function onOpenESBrowser() {
@@ -563,6 +577,15 @@ function handleMenuAction(name: string) {
         onOpenRadar(activeServerId.value)
       } else if (servers.value.length > 0) {
         onOpenRadar(servers.value[0].id)
+      } else {
+        notify('请先添加服务器')
+      }
+      break
+    case 'open-disk':
+      if (activeServerId.value) {
+        onOpenDiskAnalyzer(activeServerId.value)
+      } else if (servers.value.length > 0) {
+        onOpenDiskAnalyzer(servers.value[0].id)
       } else {
         notify('请先添加服务器')
       }
@@ -1324,6 +1347,7 @@ onBeforeUnmount(() => {
               @delete-server="onDeleteServer"
               @refresh-server="(sid) => fetchServerContainers(sid, true)"
               @open-radar="onOpenRadar"
+              @open-disk="onOpenDiskAnalyzer"
               @open-host-terminal="(sid) => openTerminal(sid, '')"
               @add-project="editingProject = null; projectModalOpen = true"
               @edit-project="(p) => { editingProject = p; projectModalOpen = true }"
@@ -1381,6 +1405,15 @@ onBeforeUnmount(() => {
               @jump-container="onJumpFromRadar"
               @open-logs="openLogStream"
               @open-terminal="openTerminal"
+            />
+            <DiskAnalyzerPane
+              v-else-if="diskServer"
+              :server="diskServer"
+              @close="diskServerId = null"
+              @browse-dir="(p) => diskServer && openRemoteFileBrowser(diskServer.id, p)"
+              @open-terminal-at="(p) => diskServer && openHostPathTerminal(diskServer.id, p)"
+              @notify="notify"
+              @request-confirm="requestConfirm"
             />
             <RedisBrowserPane
               v-else-if="redisSession"

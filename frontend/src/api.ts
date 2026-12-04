@@ -9,6 +9,10 @@ import type {
   ContainerStats,
   ContainerSummary,
   DiscoveredPeer,
+  DiskOverview,
+  DiskScanPlan,
+  DiskScanReport,
+  DiskScanRequest,
   ESConnSpec,
   ESDSLResult,
   ESIndexMeta,
@@ -142,6 +146,10 @@ declare global {
           DeleteSnippet(id: number): Promise<void>
           ExportLogsToFile(defaultFilename: string, content: string): Promise<string>
           QuitApp(): Promise<void>
+
+          DiskGetOverview(serverId: number): Promise<DiskOverview>
+          DiskPreparePlan(serverId: number, targetPath: string, remoteBinPath: string, topN: number, oneFs: boolean, autoCleanup: boolean): Promise<DiskScanPlan>
+          DiskExecuteScan(req: DiskScanRequest): Promise<DiskScanReport>
         }
       }
     }
@@ -283,6 +291,17 @@ export const api = {
   exportLogsToFile: (defaultFilename: string, content: string) =>
     app().ExportLogsToFile(defaultFilename, content),
   quitApp: () => app().QuitApp(),
+
+  diskGetOverview: (serverId: number) => app().DiskGetOverview(serverId),
+  diskPreparePlan: (
+    serverId: number,
+    targetPath: string,
+    remoteBinPath: string,
+    topN: number,
+    oneFs: boolean,
+    autoCleanup: boolean
+  ) => app().DiskPreparePlan(serverId, targetPath, remoteBinPath, topN, oneFs, autoCleanup),
+  diskExecuteScan: (req: DiskScanRequest) => app().DiskExecuteScan(req),
 
   copyText: (text: string) => ClipboardSetText(text),
   onEvent: EventsOn,

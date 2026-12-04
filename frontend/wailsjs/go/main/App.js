@@ -54,6 +54,18 @@ export function DeleteSnippet(arg1) {
   return window['go']['main']['App']['DeleteSnippet'](arg1);
 }
 
+export function DiskExecuteScan(arg1) {
+  return window['go']['main']['App']['DiskExecuteScan'](arg1);
+}
+
+export function DiskGetOverview(arg1) {
+  return window['go']['main']['App']['DiskGetOverview'](arg1);
+}
+
+export function DiskPreparePlan(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['main']['App']['DiskPreparePlan'](arg1, arg2, arg3, arg4, arg5, arg6);
+}
+
 export function DownloadAndApplyUpdate(arg1, arg2) {
   return window['go']['main']['App']['DownloadAndApplyUpdate'](arg1, arg2);
 }
